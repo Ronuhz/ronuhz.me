@@ -1,0 +1,50 @@
+/* iPhone mock; everything inside the screen is sized in em off --pw */
+.phone {
+  /* iPhone 18 Pro-style: anodized cosmic-orange band, thin uniform black bezel, small island.
+     Every layer is clipped to a continuous-corner squircle (data-sq), so the shadow lives on the wrapper. */
+  --pw: 280px; --band: calc(var(--pw) * 0.018); --bez: calc(var(--pw) * 0.03);
+  width: var(--pw); aspect-ratio: 71.9 / 150; position: relative; flex: none;
+  filter: drop-shadow(0 34px 34px rgba(0, 0, 0, 0.42)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25));
+}
+.pbody {
+  position: absolute; inset: 0; border-radius: calc(var(--pw) * 0.18); padding: var(--band);
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.35), transparent 6%, transparent 94%, rgba(255,255,255,.3)),
+    linear-gradient(180deg, #ff9a5c, #e8571f 18%, #c4430f 50%, #e05a24 82%, #ff9a5c);
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 190, 0.55);
+}
+.pglass { position: relative; width: 100%; height: 100%; border-radius: calc(var(--pw) * 0.163); padding: var(--bez); background: #050505; }
+.pglass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255,255,255,.14), transparent 32%); pointer-events: none; z-index: 9; }
+.pbtn { position: absolute; z-index: -1; width: calc(var(--pw) * 0.012); border-radius: 2px; background: linear-gradient(90deg, #a83a0c, #ff8a4c 50%, #b5410f); }
+.pbtn.act { left: calc(var(--pw) * -0.009); top: 17%; height: 5%; }
+.pbtn.vu { left: calc(var(--pw) * -0.009); top: 25%; height: 9%; }
+.pbtn.vd { left: calc(var(--pw) * -0.009); top: 36%; height: 9%; }
+.pbtn.pwr { right: calc(var(--pw) * -0.009); top: 27%; height: 14%; }
+.pbtn.cam { right: calc(var(--pw) * -0.006); top: 62%; height: 8%; width: calc(var(--pw) * 0.009); background: linear-gradient(90deg, #8a300a, #d9642c); }
+.screen { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: calc(var(--pw) * 0.135); overflow: hidden; font-size: calc(var(--pw) / 26); font-family: var(--inter); }
+.screen.dk { background: #000; color: #fff; }
+.di { position: absolute; top: 0.8em; left: 50%; translate: -50% 0; width: 6.6em; height: 2.15em; border-radius: 2em; background: #000; z-index: 7; }
+/* window (desktop / systems work): a macOS window, not a phone */
+.term { --tw: 520px; width: min(var(--tw), 86vw); flex: none; filter: drop-shadow(0 30px 34px rgba(0, 0, 0, 0.45)); }
+.term-win { border-radius: 14px; background: #0c0a0b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); font-size: calc(min(var(--tw), 86vw) / 46); }
+.term-bar { display: flex; align-items: center; gap: 0.55em; padding: 0.9em 1.1em; background: linear-gradient(#2a2628, #1f1c1d); border-bottom: 1px solid #000; }
+.term-bar i { width: 0.95em; height: 0.95em; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.3); }
+.term-bar i:nth-child(2) { background: #febc2e; }
+.term-bar i:nth-child(3) { background: #28c840; }
+.term-bar span { flex: 1; text-align: center; margin-right: 3.6em; color: #9d979a; font: 600 0.92em var(--inter); }
+
+
+/* screenshot slots */
+.shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot-ph { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.8em;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--b) 45%, #000), color-mix(in srgb, var(--a) 30%, #050505) 75%);
+  color: rgba(255, 255, 255, 0.75); font: 600 1em var(--inter); letter-spacing: 0.01em; }
+.wscreen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; font-size: calc(min(var(--tw), 86vw) / 34); }
+
+/* iPad mock (landscape); sized off --iw */
+.ipad { --iw: 460px; width: min(var(--iw), 86vw); aspect-ratio: 4.28 / 3.3; position: relative; flex: none;
+  filter: drop-shadow(0 34px 34px rgba(0, 0, 0, 0.42)) drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25)); }
+.ibody { position: absolute; inset: 0; border-radius: calc(min(var(--iw), 86vw) * 0.052); padding: calc(min(var(--iw), 86vw) * 0.026);
+  background: #050505; box-shadow: inset 0 0 0 calc(min(var(--iw), 86vw) * 0.005) #3a3a3d, inset 0 0 0 calc(min(var(--iw), 86vw) * 0.008) #1c1c1e; }
+.icam { position: absolute; top: calc(min(var(--iw), 86vw) * 0.011); left: 50%; translate: -50% 0; width: calc(min(var(--iw), 86vw) * 0.008); aspect-ratio: 1; border-radius: 50%; background: #1d2230; box-shadow: inset 0 0 1px #4a5a80; }
+.iscreen { position: relative; width: 100%; height: 100%; border-radius: calc(min(var(--iw), 86vw) * 0.03); overflow: hidden; background: #000; font-size: calc(min(var(--iw), 86vw) / 30); }

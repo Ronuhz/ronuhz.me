@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HDR test</title>
+<style>
+  body { margin: 0; background: #000; color: #fff; font: 14px/1.4 ui-monospace, Menlo, monospace; padding: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 220px); gap: 16px; }
+  .tile { width: 220px; height: 160px; position: relative; overflow: hidden; background: #111; }
+  .tile > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .white { background: #fff; }
+  p { margin: 6px 0 0; }
+  pre { margin-top: 24px; color: #9f9; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<p>Each tile should look clearly <b>brighter than the plain white one</b> if that method works in this browser. Paste the green text back to Claude.</p>
+<br>
+<div class="grid">
+  <div><div class="tile"><div class="white"></div></div><p>A. plain CSS white (SDR reference)</p></div>
+  <div><div class="tile"><canvas id="gpu"></canvas></div><p>B. WebGPU extended canvas, 4×</p></div>
+  <div><div class="tile"><img src="/hdr/test-white.png" alt=""></div><p>C. HDR PNG (cICP PQ)</p></div>
+  <div><div class="tile"><img src="/hdr/test-white.avif" alt=""></div><p>D. HDR AVIF (PQ)</p></div>
+  <div><div class="tile"><video src="/hdr/test-white.mp4" autoplay muted loop playsinline></video></div><p>E. HDR video, HEVC PQ</p></div>
+  <div><div class="tile"><video src="/hdr/test-white.webm" autoplay muted loop playsinline></video></div><p>F. HDR video, VP9 PQ</p></div>
+</div>
+<pre id="log"></pre>
+<script type="module">
+  const log = (s) => (document.getElementById("log").textContent += s + "\n");
+  log("UA: " + navigator.userAgent);
+  log("dynamic-range: high → " + matchMedia("(dynamic-range: high)").matches);
+  log("video-dynamic-range: high → " + matchMedia("(video-dynamic-range: high)").matches);
+  log("navigator.gpu → " + ("gpu" in navigator));
+  try {
+    const adapter = await navigator.gpu?.requestAdapter();
+    log("adapter → " + !!adapter);
+    if (adapter) {
+      const dev = await adapter.requestDevice();
+      const cv = document.getElementById("gpu");
+      cv.width = cv.height = 16;
+      const ctx = cv.getContext("webgpu");
+      ctx.configure({ device: dev, format: "rgba16float", alphaMode: "premultiplied", colorSpace: "srgb", toneMapping: { mode: "extended" } });
+      const conf = ctx.getConfiguration ? ctx.getConfiguration() : null;
+      log("getConfiguration → " + (conf ? "yes, toneMapping=" + JSON.stringify(conf.toneMapping) : "missing"));
+      const enc = dev.createCommandEncoder();
+      const v = 4 ** (1 / 2.4) * 1.055 - 0.055; // 4× linear, sRGB-encoded
+      enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store", clearValue: { r: v, g: v, b: v, a: 1 } }] }).end();
+      dev.queue.submit([enc.finish()]);
+    }
+  } catch (e) {
+    log("webgpu error → " + e.message);
+  }
+</script>
+</body>
+</html>

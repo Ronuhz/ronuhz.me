@@ -1,0 +1,218 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { buildFrames } from "./frames";
+import { sfx } from "@/lib/sfx";
+import { Cue, music, prefetchRefIfOn } from "@/lib/music";
+import { Hdr, hdrFlash, hdrOff, initHdr } from "@/lib/hdr";
+import { chalkPrims } from "@/lib/chalk";
+import { applyPerfClasses, frameLogger, perfOff } from "@/lib/perf";
+
+type Phase = "gate" | "playing" | "launching" | "fading";
+
+export function Intro({ onDone }: { onDone: () => void }) {
+  const frames = useMemo(() => buildFrames(), []);
+  // cue k drives frame k+1 (frame 0 is the "are you ready?" gate)
+  const cues = useMemo<Cue[]>(
+    () => frames.slice(1).reduce<Cue[]>((a, f) => [...a, { start: a.length ? a[a.length - 1].start + a[a.length - 1].len : 0, len: f.s, sec: f.m, fx: f.fx }], []),
+    [frames]
+  );
+  const [i, setI] = useState(0);
+  const [phase, setPhase] = useState<Phase>("gate");
+  const [muted, setMuted] = useState(sfx.muted);
+  const root = useRef<HTMLDivElement>(null);
+  const strobe = useRef<HTMLDivElement>(null);
+  const hdrCanvas = useRef<HTMLCanvasElement>(null);
+  const hdr = useRef<Hdr | null>(null);
+  const ended = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
+  // when each cue is due (performance.now ms), so a timer that fires late after a stall can tell
+  // that a later cue is already due and skip straight to it instead of rendering every frame between
+  const cueDue = useRef<number[]>([]);
+  const [idle, setIdle] = useState(false);
+  const stopLog = useRef(() => {});
+
+  useEffect(() => sfx.subscribe(setMuted), []);
+
+  useEffect(() => {
+    const h = document.documentElement;
+    h.classList.add("lock", "intro-cover");
+    applyPerfClasses();
+    root.current?.focus({ preventScroll: true });
+    const ts = timers.current;
+    music.fadeOut(0.4);
+    prefetchRefIfOn(); // a replay kills the post-intro groove
+    let alive = true;
+    if (hdrCanvas.current && !perfOff("hdr")) initHdr(hdrCanvas.current).then((c) => alive && (hdr.current = c));
+    return () => {
+      alive = false;
+      h.classList.remove("lock", "intro-cover");
+      if (!music.looping) {
+        music.stop();
+        music.fadeOut(0.05);
+      } // a launched intro hands its groove to Afterglow; don't kill it
+      music.onCue = music.onEnd = music.onFlash = music.onBeat = undefined;
+      ts.forEach(clearTimeout);
+    };
+  }, []);
+
+  const end = useCallback(
+    (how: "launch" | "fade") => {
+      if (ended.current) return;
+      ended.current = true;
+      music.stop();
+      stopLog.current();
+      document.documentElement.classList.remove("intro-cover"); // the site paints again from the cut on
+      if (how === "launch") {
+        setPhase("launching");
+        music.finale();
+        music.loop(); // keeps a groove going under the site until the first scroll
+        const el = strobe.current;
+        if (el) {
+          el.style.background = "#fff";
+          el.style.opacity = "1";
+        }
+        later(onDone, 90);
+      } else {
+        setPhase("fading");
+        later(onDone, 520);
+      }
+    },
+    [onDone]
+  );
+
+  const start = useCallback(() => {
+    sfx.unlock();
+    setPhase("playing");
+    stopLog.current = frameLogger();
+    music.onCue = (k, ms) => {
+      cueDue.current[k] = performance.now() + ms;
+      later(() => {
+        if (ended.current) return;
+        const nx = cueDue.current[k + 1];
+        if (nx !== undefined && nx <= performance.now()) return; // fired late; the next cue is already due
+        setI(k + 1);
+      }, ms);
+    };
+    music.onEnd = (ms) => later(() => end("launch"), ms);
+    // bright strobes + background colour flips, scheduled on the music clock
+    music.onFlash = (color, ms, dur = 60, boost = 1) => {
+      const due = performance.now() + ms;
+      later(() => {
+        if (ended.current) return;
+        if (performance.now() > due + dur) return; // its window passed during a stall: drop it, don't strobe a backlog
+        const h = hdr.current;
+        if (h && boost > 1) {
+          // brighter-than-white flash on HDR displays
+          hdrFlash(h, color, boost);
+          later(() => hdrOff(h), dur);
+          return;
+        }
+        const el = strobe.current;
+        if (!el) return;
+        el.style.background = color;
+        el.style.opacity = "1";
+        later(() => (el.style.opacity = "0"), dur);
+      }, ms);
+    };
+    music.start(cues);
+  }, [cues, end]);
+
+  // the only tap that does anything is the one on the gate; after that the song drives every cut
+  const advance = useCallback(() => {
+    if (!ended.current && phase === "gate") start();
+  }, [phase, start]);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ([" ", "Enter"].includes(e.key)) {
+        e.preventDefault();
+        advance();
+      } else if (e.key === "Escape") end("fade");
+      else if (e.key === "m") sfx.setMuted(!sfx.muted);
+    };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, [advance, end]);
+
+  // sound / skip hide while it plays; mouse movement or a tap brings them back for a moment
+  useEffect(() => {
+    if (phase !== "playing") return;
+    let t: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(t);
+      t = setTimeout(() => setIdle(true), 1800);
+    };
+    t = setTimeout(() => setIdle(true), 900);
+    addEventListener("pointermove", wake);
+    addEventListener("pointerdown", wake);
+    return () => {
+      clearTimeout(t);
+      removeEventListener("pointermove", wake);
+      removeEventListener("pointerdown", wake);
+    };
+  }, [phase]);
+
+  const f = frames[i];
+  const launching = phase === "launching";
+
+  return (
+    <div
+      id="intro"
+      ref={root}
+      className={phase === "fading" ? "gone" : launching ? "launching" : phase === "playing" && idle ? "idle" : ""}
+      role="button"
+      tabIndex={0}
+      aria-label="Intro: tap to start, escape to skip"
+      onClick={(e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest("[data-skip]")) return end("fade");
+        if (t.closest(".chrome")) return;
+        advance();
+      }}
+    >
+      <ChalkDefs />
+      <div id="stage" key={i} className={f.bg + (i > 0 ? " flash" : "") + (f.poster ? ` poster t${f.tint ?? 0}` : "") + (f.glitch ? " glitch" : "")}>
+        {f.node}
+      </div>
+      <div className="strobe" ref={strobe} aria-hidden="true" />
+      <canvas className="strobe hdr" ref={hdrCanvas} aria-hidden="true" />
+      <div className="chrome">
+        <div className="cbtn">
+          <button
+            type="button"
+            data-sq
+            onClick={() => {
+              sfx.unlock();
+              sfx.setMuted(!muted);
+            }}
+          >
+            {muted ? "sound off" : "sound on"}
+          </button>
+          {phase !== "gate" && (
+            <button type="button" data-sq onClick={() => end("fade")}>
+              skip intro
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* oil-pastel look for poster type laid over the drawn plates (baked to bitmaps during the gate by lib/chalk.ts). The letter fill is a pastel-stroke
+   texture (intro.css). This filter roughens the edges: a broad hand wobble, a fine jagged pass, then
+   a grain threshold on the softened edge so it breaks up like dry pastel. Three seeds = "boil". */
+function ChalkDefs() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+      <defs>
+        {[1, 2, 3].map((seed) => (
+          // same primitives the baker uses (lib/chalk.ts); this is the live fallback until a phrase is baked
+          <filter key={seed} id={`chalk${seed}`} x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB" dangerouslySetInnerHTML={{ __html: chalkPrims(seed) }} />
+        ))}
+      </defs>
+    </svg>
+  );
+}
