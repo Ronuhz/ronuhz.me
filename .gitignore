@@ -40,8 +40,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local-only test assets (reference soundtrack etc.), never commit or deploy
-/public/_local/
-
 # headless chrome profiles used by scripts/render-intro.ts
 /.render-chrome-*/

@@ -730,7 +730,7 @@ function groove(l: number, t: number, pulse: (k: number) => void) {
   if (l >= 32 && MEL_A[l % 32]) bell(MEL_A[l % 32], t, 0.06);
 }
 
-/* play the reference video's soundtrack (public/_local) in place of the procedural score.
+/* play the intro track (public/_local, committed and deployed) in place of the procedural score.
    On by default; ?ref=0 turns it off, ?ref back on. Offset lines its beat
    grid up with step 0 of the intro. */
 const REF_URL = "/_local/ref-score.m4a", MAP_URL = "/_local/ref-map.json";
