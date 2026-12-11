@@ -3,6 +3,7 @@ import { Anton, Inter, UnifrakturMaguntia } from "next/font/google";
 import "./globals.css";
 import "./intro.css";
 import "./phone.css";
+import "./site.css";
 
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--f-anton" });
 const inter = Inter({ subsets: ["latin"], variable: "--f-inter" });

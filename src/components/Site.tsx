@@ -20,11 +20,11 @@ function MailPill({ label }: { label: string }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(CONFIG.email);
-            island("email copied", "✓");
+            island("email copied");
             setDone(true);
             setTimeout(() => setDone(false), 1600);
           } catch {
-            island(CONFIG.email, "@");
+            island(CONFIG.email);
           }
         }}
       >
@@ -74,9 +74,9 @@ function Deck() {
   }, [keys]);
 
   const toggles: [string, () => void][] = [
-    ["open to iOS roles", () => { const on = !sw[0]; setSw([on, sw[1], sw[2]]); island(on ? "open to work · say hi" : "heads down. try again soon", on ? "✓" : "✕"); }],
-    ["sweat the details", () => { setShake(true); island("this one can't be turned off", "🔒"); sfx.haptic(); }],
-    ["ship on fridays", () => { const on = !sw[2]; setSw([sw[0], sw[1], on]); island(on ? "bold. respect." : "sensible.", on ? "🚀" : "☕"); }],
+    ["open to iOS roles", () => { const on = !sw[0]; setSw([on, sw[1], sw[2]]); island(on ? "open to work · say hi" : "heads down. try again soon"); }],
+    ["sweat the details", () => { setShake(true); island("this one can't be turned off"); sfx.haptic(); }],
+    ["ship on fridays", () => { const on = !sw[2]; setSw([sw[0], sw[1], on]); island(on ? "bold. respect." : "sensible."); }],
   ];
   const space = cur === keys.length;
   const lit = cur >= 0 && !space ? keys[cur] : null;
@@ -84,7 +84,7 @@ function Deck() {
   return (
     <div className="deck" ref={deck} data-reveal data-sq>
       <div className="lcd" data-sq aria-live="polite">
-        <span className="lcd-k" style={lit ? { color: lit[2] } : undefined}>{space ? "native." : lit ? lit[0] : "press a key"}</span>
+        <span className="lcd-k" >{space ? "native." : lit ? lit[0] : "press a key"}</span>
         <span className="lcd-v">{space ? "if the platform can do it, the platform does it" : lit ? lit[1] : "or type s · u · d · a · m · x"}</span>
       </div>
       <div className="toggles">
@@ -95,12 +95,12 @@ function Deck() {
         ))}
       </div>
       <div className="keys">
-        {keys.map(([l, , c, k], i) => (
-          <button type="button" key={l} className={"key" + (down === i ? " down" : "") + (cur === i ? " cur" : "")} style={{ "--kc": c } as React.CSSProperties} onPointerDown={() => press(i)} aria-label={l}>
+        {keys.map(([l, , , k], i) => (
+          <button type="button" key={l} className={"key" + (down === i ? " down" : "") + (cur === i ? " cur" : "")} onPointerDown={() => press(i)} onClick={(e) => e.detail === 0 && press(i)} aria-label={l}>
             <span className="cap" data-sq><small>{k}</small><b>{l}</b></span>
           </button>
         ))}
-        <button type="button" className={"key space" + (down === keys.length ? " down" : "") + (space ? " cur" : "")} onPointerDown={() => press(keys.length)} aria-label="native first">
+        <button type="button" className={"key space" + (down === keys.length ? " down" : "") + (space ? " cur" : "")} onPointerDown={() => press(keys.length)} onClick={(e) => e.detail === 0 && press(keys.length)} aria-label="native first, always">
           <span className="cap" data-sq><b>native first, always</b></span>
         </button>
       </div>
@@ -117,6 +117,25 @@ function ReplayIcon() {
       <path d="M10.2 8.9v6.2l5-3.1z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
     </svg>
   );
+}
+
+const SECTIONS = [["work", "apps"], ["about", "about"], ["stack", "stack"], ["contact", "contact"]] as const;
+
+/* which section sits under the middle of the screen ("" while on the hero) */
+function useSection() {
+  const [cur, setCur] = useState("");
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => setCur((c) => (e.isIntersecting ? e.target.id : c === e.target.id ? "" : c))),
+      { rootMargin: "-45% 0px -54% 0px" }
+    );
+    SECTIONS.forEach(([id]) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  return cur;
 }
 
 /* nav links: put the section's visible heading a fixed gap under the nav, whatever the section's padding */
@@ -140,6 +159,7 @@ function goTo(e: React.MouseEvent<HTMLDivElement>) {
 
 export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void }) {
   const main = useRef<HTMLDivElement>(null);
+  const section = useSection();
   useSquircles();
 
   // scroll reveals
@@ -158,23 +178,22 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
     <div ref={main} className={"site" + (ready ? " ready" : "")}>
       <nav className="nav" data-sq>
         <div className="nav-links" onClick={goTo}>
-          <a href="#work" data-sq>apps</a>
-          <a href="#about" data-sq>about</a>
-          <a href="#stack" data-sq>stack</a>
-          <a href="#contact" data-sq>contact</a>
+          {SECTIONS.map(([id, label]) => (
+            <a key={id} href={"#" + id} data-sq aria-current={section === id ? "location" : undefined}>{label}</a>
+          ))}
         </div>
-        <button type="button" className="nav-replay" data-sq onClick={onReplay}>
-          <ReplayIcon /> replay intro
+        <button type="button" className="nav-replay" data-sq onClick={onReplay} aria-label="replay intro" title="replay intro">
+          <ReplayIcon />
         </button>
       </nav>
 
       <header className="band hero" id="top">
         <div className="hero-name wrap">
-          <FitBox cls="box rel hname" lines={[CONFIG.name, CONFIG.role]} opts={{ fill: true, cap: true, max: 1.7, hv: 0.6 }} />
+          <FitBox cls="box rel hname" lines={[CONFIG.name, CONFIG.role]} opts={{ fill: true, cap: true, max: 1.7, hv: 0.6, gap: 0.05 }} />
         </div>
         <div className="hero-foot wrap">
           <p className="hsub">{CONFIG.tagline}</p>
-          <MailPill label="say hi" />
+          <MailPill label="email me" />
         </div>
       </header>
 

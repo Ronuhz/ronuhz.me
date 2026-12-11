@@ -1,0 +1,129 @@
+/* The site after the intro, tightened to one set of rules. Loaded last, so it wins over globals.css.
+   ACCENT   pink is the only accent in controls; orange is a surface / badge colour, never a state
+   CORNERS  pill (actions, switches) · 32 (containers) · 16 (surfaces inside them)
+   TYPE     12 label · 14 small · 16 body · 18 lead · then the fluid display sizes
+   SPACE    multiples of 4
+   MOTION   press 120ms · state 200ms · reveal 300ms, all strong ease-out; springs only on physical keys */
+.site {
+  --r-pill: 99px; --r-box: 32px; --r-surf: 16px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --press: 120ms; --state: 200ms; --reveal: 300ms;
+  --mute: #a39ca0; /* one warm grey for secondary text on dark */
+}
+
+/* ---------- nav: pink marks where you are, not "replay" ---------- */
+.nav { top: max(12px, env(safe-area-inset-top)); gap: 4px; padding: 4px; transition: transform var(--reveal) var(--ease) 0.3s; }
+.nav-links { gap: 0; }
+.nav-links a, .nav-replay { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; font-size: 14px; transition: background var(--state) var(--ease), color var(--state) var(--ease); }
+.nav-links a[aria-current] { background: var(--pink); color: var(--ink); }
+.nav-replay { width: 44px; padding: 0; background: rgba(255, 255, 255, 0.1); color: #f6d7ea; }
+.nav-replay:hover { background: rgba(255, 255, 255, 0.2); }
+.replay-ic { transition: rotate 0.5s var(--ease); }
+
+/* ---------- hero ---------- */
+.hsub { font-size: clamp(18px, 2vw, 24px); }
+.ready .hname .ln { animation-duration: 0.6s; animation-delay: calc(var(--k) * 60ms); }
+.ready .hero-foot { animation-duration: 0.4s; animation-delay: 0.2s; }
+
+/* ---------- press + hover: fast in, no overshoot ---------- */
+.mail button { border-radius: var(--r-surf); padding: 8px 12px 8px 16px; min-height: 64px; }
+.mail small { font-size: 12px; line-height: 1.35; color: #66605f; }
+.mail strong { font-size: 18px; line-height: 1.3; }
+.mail em { font-size: 14px; font-weight: 700; padding: 8px 16px; min-width: 76px; text-align: center; }
+.mail button, .d-links a, .links a { transition: transform var(--press) var(--ease), background var(--state) var(--ease), color var(--state) var(--ease); }
+.mail button:hover, .d-links a:hover, .links a:hover { transform: none; }
+.mail button:active, .d-links a:active, .links a:active { transform: scale(0.97); }
+.d-links a, .links a { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 24px; font-size: 16px; font-weight: 600; }
+
+/* ---------- reveals ---------- */
+h2[data-reveal] { transform: scaleY(1) translateY(16px); transition: transform 0.4s var(--ease), opacity 0.2s; }
+[data-reveal]:not(h2) { transform: translateY(16px); transition: opacity var(--reveal) var(--ease), transform var(--reveal) var(--ease); }
+
+/* ---------- apps ---------- */
+.row { padding: 32px 16px; transition: background var(--state) var(--ease), color var(--state) var(--ease); }
+.row:active { background: #1d181b; }
+.wn { font-size: 12px; opacity: 0.75; }
+.wi, .row:hover .wi { transform: none; }
+.wtb { gap: 12px; }
+.wbadge, .wm-p, .d-role { font-size: 12px; letter-spacing: 0.06em; }
+.wbadge { padding: 6px 12px; }
+.wm-p { opacity: 0.8; }
+.wd { font-size: 16px; }
+.plus { width: 44px; height: 44px; transition: rotate var(--state) var(--ease), background var(--state), color var(--state); }
+.row { grid-template-columns: 28px 64px minmax(0, 1fr) minmax(0, 23em) 9.5em 44px; }
+.detail { transition: grid-template-rows var(--reveal) var(--ease); }
+.d-phone, .d-text { transition: opacity var(--state) var(--ease), transform var(--reveal) var(--ease); }
+.d-phone { transform: translateY(16px) rotate(-3deg); }
+.open .d-phone, .open .d-text { transition-delay: 60ms; }
+.d-long { margin-bottom: 24px; }
+.chips { margin-bottom: 32px; }
+.chips li { font-size: 14px; padding: 8px 12px; }
+.floater .fl-s { scale: 0.95; transition: opacity 0.15s, scale var(--state) var(--ease); }
+
+/* ---------- about ---------- */
+.about p { font-size: 18px; }
+.about p.big { font-size: clamp(22px, 2.6vw, 34px); } /* ".about p" was beating ".big" */
+.now h3 { font-size: 12px; margin: 8px 0; }
+.now ul { margin-bottom: 32px; }
+.now li { padding: 12px 0 12px 24px; position: relative; line-height: 1.4; }
+.now li::before { position: absolute; left: 0; top: 14px; margin: 0; color: var(--pink); }
+
+/* ---------- stack: container 32, inset 16, so the inner 16s are concentric ---------- */
+.deck { border-radius: var(--r-box); padding: 16px; gap: 16px; }
+.lcd { border-radius: var(--r-surf); padding: 20px; gap: 8px; }
+.lcd-v { color: var(--mute); }
+.toggles, .keys { gap: 8px; }
+.tg { border-radius: var(--r-surf); padding: 12px; gap: 12px 8px; font-size: 14px; grid-template-columns: minmax(0, 1fr); }
+.tg .led { display: none; } /* the switch already says on or off */
+.tg b { grid-column: 1; width: 56px; height: 32px; border-radius: var(--r-pill); transition: background var(--state) var(--ease); }
+.tg.on b { background: var(--glow); box-shadow: none; }
+.tg s, .tg.on s { top: 3px; left: 3px; bottom: auto; width: 26px; height: 26px; border-radius: 50%; background: #f6f4f0; transition: translate var(--state) var(--ease); }
+.tg.on s { translate: 24px 0; }
+.cap { padding: 12px; }
+.cap small { color: #bab3b7; }
+
+/* ---------- contact + footer ---------- */
+.contact-row { margin-top: 32px; gap: 32px 56px; }
+.contact-side { gap: 16px; }
+.links { gap: 8px; }
+.foot button { min-height: 44px; }
+
+@media (max-width: 860px) {
+  .nav-links a { padding: 0 14px; }
+  .row { grid-template-columns: 52px minmax(0, 1fr) 44px; gap: 12px 16px; padding: 24px 0; transition: background var(--state) var(--ease), padding var(--reveal) var(--ease); }
+  .open .row { padding-inline: 16px; }
+  .wd { font-size: 16px; }
+  .plus { width: 44px; height: 44px; }
+  .detail-in { padding-inline: 16px; }
+  .d-phone .ipad, .d-phone .term { --iw: 74vw !important; --tw: 74vw !important; } /* keep the tilt inside the card */
+  .stack-p { margin-top: 24px; }
+  .deck { border-radius: 24px; padding: 8px; gap: 8px; }
+  .tg { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; padding: 8px 12px 8px 16px; font-size: 16px; }
+  .tg b { grid-column: auto; }
+  .cap b { font-size: clamp(18px, 5.4vw, 22px); }
+  .links { display: grid; grid-template-columns: repeat(4, auto); width: 100%; }
+  .links a { justify-content: center; padding: 0 12px; }
+  .contact-side { width: 100%; }
+}
+@media (max-width: 360px) {
+  .nav-links a { padding: 0 10px; }
+  .mail strong { font-size: 16px; }
+  .links { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- reduced motion: movement becomes a cross-fade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .site *, .site *::before, .site *::after { scroll-behavior: auto; }
+  .ready .hname .ln, .ready .hero-foot { animation: fadeonly 0.2s both; }
+  .hname { animation: none; }
+  .nav { transition: none; }
+  .d-phone, .open .d-phone { transform: rotate(-3deg); }
+  .d-text, [data-reveal]:not(h2) { transform: none; }
+  h2[data-reveal] { transform: scaleY(1.28); }
+  [data-reveal]:not(h2), h2[data-reveal] { transition: opacity 0.2s !important; }
+  .detail, .plus, .replay-ic, .tg s, .cap, .row { transition: none; }
+  :is(.nav-replay, button):hover > .replay-ic { rotate: none; }
+  .tg.shake { animation: none; }
+  .floater .fl-s { scale: 1; }
+}
+@keyframes fadeonly { from { opacity: 0; } }

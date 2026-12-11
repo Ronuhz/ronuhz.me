@@ -16,6 +16,7 @@ bun run build
 | `src/components/frames.tsx` | the intro script. Each frame has `s` (length in 16th notes @ 126 bpm) and `m` (song section). |
 | `src/lib/music.ts` | the procedural intro track (WebAudio, no samples). The intro frames are cued off this clock. |
 | `src/lib/sfx.ts` | shared audio context + UI sounds (ticks, whoosh, haptic). |
+| `src/app/site.css` | the site's design rules (accent, corner, type and motion scales). Loaded last, wins over `globals.css`; the intro doesn't use it. |
 | `src/components/Phone.tsx` | the iPhone mockup + one CSS-drawn screen per app (`screen` in content). |
 | `src/components/Site.tsx` | nav, hero, marquee, about, settings-style stack, iMessage contact, footer. |
 | `src/components/Island.tsx` | Dynamic Island toasts. |

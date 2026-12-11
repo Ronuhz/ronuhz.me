@@ -91,7 +91,7 @@ export function Work() {
                 </span>
                 <span className="plus" aria-hidden="true">+</span>
               </button>
-              <div className="detail">
+              <div className="detail" inert={!isOpen}>
                 <div className="detail-in">
                   <div className="d-phone">
                     <Device app={a} width={240} />

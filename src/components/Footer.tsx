@@ -105,7 +105,7 @@ export function Footer({ replayIcon, onReplay }: { replayIcon: ReactNode; onRepl
       </div>
       <div className="foot-bar">
         <span>© <span ref={year} /> {CONFIG.fullName} · designed &amp; built by hand in cluj</span>
-        <button type="button" onClick={onReplay}>{replayIcon} play the intro again</button>
+        <button type="button" onClick={onReplay}>{replayIcon} replay intro</button>
       </div>
     </footer>
   );
