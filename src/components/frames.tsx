@@ -567,6 +567,7 @@ export const buildFrames = (): Frame[] => {
     { bg: "void", s: 12, m: "b", fx: ["boing"], node: <Rubber /> },
     { bg: "void", s: 4, m: "b", node: <Plate v="horse"><Big text="every" ink /></Plate> },
     { bg: "paper", s: 12, m: "b", fx: ["swipe"], node: <Swipe /> },
+    { bg: "void", s: 4, m: "b", node: <Plate v="rose"><Big text="every" /></Plate> },
     { bg: "orange", s: 12, m: "b", fx: ["pinch"], node: <Pinch /> },
     { bg: "void", s: 16, m: "b", fx: ["buzz"], node: <Haptics /> },
     // break · deeper

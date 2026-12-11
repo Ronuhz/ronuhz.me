@@ -549,27 +549,39 @@ function playFx(fx: Fx, t: number, len: number, sd: number, beat: number, q: Q) 
       return;
     }
     case "pinch": {
-      // Pinch: two fingertips land on the cut, squeeze in on the next beat, spread on the one after
-      const glide = (tt: number, f0: number, f1: number, d: number, v: number) => {
+      // Pinch: two fingertips land on the cut, squeeze in on the next beat, spread on the one after.
+      // Mixed at the tap/swipe level so it reads over the reference track
+      const glide = (tt: number, f0: number, f1: number, d: number, v: number, type: OscillatorType = "triangle") => {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = "sine";
+        o.type = type;
         o.frequency.setValueAtTime(f0, tt);
         o.frequency.exponentialRampToValueAtTime(f1, tt + d);
         env(g.gain, tt, 0.006, v, d);
         o.connect(g);
-        out(g, 0.15);
+        out(g, 0.35);
         o.start(tt);
         o.stop(tt + d + 0.05);
       };
-      [0, 0.028].forEach((o, i) => {
-        noise(t + o, 0.012, "highpass", 3500, 3500, 0.4);
-        blip(t + o, 1050 + i * 180, 0.15, "sine", 0.05);
+      // two fingertips, a hair apart (same click as Tap)
+      [0, 0.03].forEach((o, i) => {
+        noise(t + o, 0.012, "highpass", 3500, 3500, 0.5);
+        blip(t + o, 1100 + i * 160, 0.18, "sine", 0.06);
+        blip(t + o + 0.005, 330 + i * 40, 0.25, "sine", 0.12);
       });
       const t1 = q(t + beat, 2), t2 = q(t + 2 * beat, 2);
-      if (t1 < end - 0.03) glide(t1, 950, 360, 0.16, 0.1);
+      if (t1 < end - 0.03) {
+        // squeeze: a rubbery squeak falling in pitch + a squish, ending in a soft low knock as it bottoms out
+        glide(t1, 1100, 320, 0.18, 0.3);
+        glide(t1, 2200, 640, 0.14, 0.08, "sine");
+        noise(t1, 0.2, "bandpass", 2600, 500, 0.4, 0.004, 0, 3);
+        blip(t1 + 0.17, 140, 0.3, "sine", 0.1);
+      }
       if (t2 < end - 0.03) {
-        glide(t2, 360, 1200, 0.2, 0.1);
-        blip(t2 + 0.2, 180, 0.25, "sine", 0.12);
+        // spread: a rising stretch + whoosh, then it pops past full size
+        glide(t2, 320, 1400, 0.2, 0.3);
+        noise(t2, 0.22, "bandpass", 700, 4500, 0.35, 0.02, 0, 2);
+        blip(t2 + 0.2, 200, 0.4, "sine", 0.15);
+        noise(t2 + 0.2, 0.03, "highpass", 2500, 2500, 0.35);
       }
       return;
     }
