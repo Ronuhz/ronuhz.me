@@ -12,12 +12,14 @@ bun run build
 
 | file | what |
 | --- | --- |
-| `src/content.ts` | **all copy**: name, tagline, email, links, the four apps, stack, about, recommended tools. Taken from ronuhz-me.pages.dev. |
+| `src/content.ts` | **all copy**: name, tagline, email, links, the apps, stack, about, recommended tools. Taken from ronuhz-me.pages.dev. |
 | `src/components/frames.tsx` | the intro script. Each frame has `s` (length in 16th notes @ 126 bpm) and `m` (song section). |
 | `src/lib/music.ts` | the intro's music clock: plays the track in `public/_local/` by default, with a procedural WebAudio score as the fallback (`?ref=0`). The intro frames are cued off this clock. |
 | `src/lib/sfx.ts` | shared audio context + UI sounds (ticks, whoosh, haptic). |
 | `src/app/site.css` | the site's design rules (accent, corner, type and motion scales). Loaded last, wins over `globals.css`; the intro doesn't use it. |
-| `src/components/Phone.tsx` | the iPhone mockup + one CSS-drawn screen per app (`screen` in content). |
+| `src/components/Phone.tsx` | the iPhone, iPad and Windows console mockups. Screens come from `shot` (an image in `public/shots/`) or `terminal` (console lines) in content. |
+| `src/components/Tapes.tsx` | the crossing strips: rope physics, pluck / stretch / rip, drawn with WebGL. |
+| `src/app/{layout,page,robots,sitemap,manifest}.ts(x)` | SEO: metadata, JSON-LD, sitemap. All of it reads `url` and `seo` in content (`NEXT_PUBLIC_SITE_URL` overrides the domain). |
 | `src/components/Site.tsx` | nav, hero, marquee, about, settings-style stack, iMessage contact, footer. |
 | `src/components/Island.tsx` | Dynamic Island toasts. |
 

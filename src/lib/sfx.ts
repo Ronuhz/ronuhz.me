@@ -80,6 +80,22 @@ export const audio = {
   },
 };
 
+/* Karplus-Strong: a burst of noise going round a delay line one period long, losing its highs each lap.
+   secs = time to fade by 60 dB, bright 0..1 = how much of the burst's top end gets in */
+const pluckBuffer = (c: AudioContext, f: number, secs: number, bright: number) => {
+  const sr = c.sampleRate, P = Math.max(2, Math.round(sr / f - 0.5)), len = Math.ceil(sr * secs);
+  const b = c.createBuffer(1, len, sr), d = b.getChannelData(0);
+  const loss = 0.001 ** (1 / (f * secs));
+  let lp = 0, peak = 0;
+  for (let i = 0; i < len; i++) {
+    if (i < P) lp = d[i] = lp + (Math.random() * 2 - 1 - lp) * bright;
+    else d[i] = loss * 0.5 * (d[i - P] + (i > P ? d[i - P - 1] : 0));
+    peak = Math.max(peak, Math.abs(d[i]));
+  }
+  for (let i = 0; i < len; i++) d[i] *= (1 / (peak || 1)) * Math.min(1, i / 40, (len - i) / 400);
+  return b;
+};
+
 /* one-shot UI sounds */
 export const sfx = {
   unlock: () => audio.unlock(),
@@ -206,25 +222,65 @@ export const sfx = {
     s.connect(lp).connect(g).connect(audio.bus);
     s.start(t + 0.1, Math.random(), 0.45);
   },
-  /* tape: let go of a stretched tape and it twangs, higher the tighter it was (k 0..1) */
-  twang(k = 0.5) {
+  /* tape: a fingertip landing on it, dry and short */
+  pat(v = 0.16) {
     const c = audio.ctx;
-    if (!c || !audio.bus || !audio.verb || k < 0.05) return;
+    const n = audio.noise();
+    if (!c || !n || !audio.bus) return;
     const t = c.currentTime;
-    const f = 70 + k * 120;
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = "triangle";
-    o.frequency.setValueAtTime(f * 1.6, t);
-    o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = n;
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1900, t);
+    bp.frequency.exponentialRampToValueAtTime(700, t + 0.03);
+    bp.Q.value = 0.8;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.12 + k * 0.18, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5 + k * 0.4);
-    o.connect(g).connect(audio.bus);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + 0.04);
+    s.connect(bp).connect(g).connect(audio.bus);
+    s.start(t, Math.random() * 1.5, 0.05);
+  },
+  /* tape: one creak of a tightening band (k 0..1) */
+  creak(k = 0.5) {
+    const c = audio.ctx;
+    const n = audio.noise();
+    if (!c || !n || !audio.bus) return;
+    const t = c.currentTime;
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = n;
+    bp.type = "bandpass";
+    bp.frequency.value = 500 + 1500 * k * k;
+    bp.Q.value = 9;
+    g.gain.setValueAtTime(0.1 + 0.22 * k, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045);
+    s.connect(bp).connect(g).connect(audio.bus);
+    s.start(t, Math.random() * 1.5, 0.06);
+  },
+  /* tape: plucked like a band (a Karplus-Strong string, so it has a real attack and dies away like one).
+     k 0..1 is how far it was pulled: a click is a short muted note, a hard pull rings and slaps.
+     at 0..1 is where along the tape: the note, from F minor pentatonic. The back tape sits a fourth up. */
+  pluck(k = 0, at = 0.5, tape = 0) {
+    const c = audio.ctx;
+    const n = audio.noise();
+    if (!c || !n || !audio.bus || !audio.verb) return;
+    const t = c.currentTime;
+    const semis = [0, 3, 5, 7, 10, 12, 15, 17][Math.max(0, Math.min(7, Math.floor(at * 8)))] + (tape ? 5 : 0);
+    const f = 174.61 * 2 ** (semis / 12); // F3
+    const buf = pluckBuffer(c, f, 0.22 + 0.75 * k, 0.3 + 0.5 * k);
+    const s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf;
+    s.playbackRate.setValueAtTime(1 + 0.02 + 0.1 * k, t); // starts sharp, settles as the band goes slack
+    s.playbackRate.exponentialRampToValueAtTime(1, t + 0.09);
+    hp.type = "highpass";
+    hp.frequency.value = 130; // keeps the boom out
+    g.gain.value = 0.2 + 0.2 * k;
+    s.connect(hp).connect(g);
+    g.connect(audio.bus);
     const w = c.createGain();
-    w.gain.value = 0.2;
+    w.gain.value = 0.1 + 0.15 * k;
     g.connect(w).connect(audio.verb);
-    o.start(t);
-    o.stop(t + 1);
+    s.start(t);
+    if (k > 0.1) this.pat(0.12 + 0.3 * k); // the slap of it snapping flat
   },
   /* tape: a fresh roll unrolling across */
   unroll() {

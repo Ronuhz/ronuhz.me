@@ -188,7 +188,9 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
       </nav>
 
       <header className="band hero" id="top">
-        <div className="hero-name wrap">
+        {/* the poster type below is fitted line by line, so the real heading is this one */}
+        <h1 className="sr">{CONFIG.fullName}, iOS engineer in Cluj-Napoca, Romania</h1>
+        <div className="hero-name wrap" aria-hidden="true">
           <FitBox cls="box rel hname" lines={[CONFIG.name, CONFIG.role]} opts={{ fill: true, cap: true, max: 1.7, hv: 0.6, gap: 0.05 }} />
         </div>
         <div className="hero-foot wrap">
@@ -210,6 +212,7 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
 
       <section className="band about" id="about">
         <div className="wrap">
+          <h2 className="sr">About</h2>
           <p className="goth" data-reveal>hello</p>
           <div className="cols">
             <div>
@@ -241,6 +244,7 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
 
       <section className="band contact" id="contact">
         <div className="wrap">
+          <h2 className="sr">Contact</h2>
           <div className="sayhi">
             <FitBox lines={["say hi"]} opts={{ fill: true, max: 2.2 }} cls="box" />
           </div>

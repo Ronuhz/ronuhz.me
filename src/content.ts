@@ -2,7 +2,7 @@
 
 /* which mockup an app is shown in on the site */
 export type DeviceKind = "ipad" | "phone" | "window";
-export type Glyph = "maze" | "spark" | "tree";
+export type Glyph = "zip";
 
 export interface App {
   id: string;
@@ -15,17 +15,28 @@ export interface App {
   long: string;
   tech: string[];
   colors: [string, string];
-  glyph: Glyph;
+  icon?: string; // the real app icon, a square file in public/; without one, `glyph` is drawn on `colors`
+  glyph?: Glyph;
   device: DeviceKind;
   /* screenshot filling the device screen, a file in public/ (e.g. "/shots/notlost.png").
      Sizes: ipad landscape 4:3 (e.g. 2752×2064), phone portrait (e.g. 1206×2622, include the status
      bar; the Dynamic Island is drawn on top), window 16:10 (content only, below the title bar).
      Leave it out to show the app icon as a placeholder. */
   shot?: string;
+  /* window only: console lines instead of a screenshot. Lines starting with a "C:\\…>" prompt are
+     highlighted, and the cursor sits after the last one */
+  terminal?: string[];
   links: [string, string][];
 }
 
 export const CONFIG = {
+  // canonical address: search engines, share cards and the sitemap all point here
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ronuhz.me",
+  seo: {
+    title: "Hunor Zoltáni · iOS Engineer (Swift & SwiftUI)",
+    description:
+      "Hunor Zoltáni is an independent iOS engineer in Cluj-Napoca, Romania, building native Swift and SwiftUI apps. Apple Swift Student Challenge 2025 winner.",
+  },
   name: "HUNOR",
   fullName: "Hunor Zoltáni",
   role: "ios engineer",
@@ -55,27 +66,29 @@ export const CONFIG = {
       role: "Apple Swift Student Challenge · winner",
       platforms: "iPadOS · Swift Playgrounds",
       blurb: "A pathfinding visualizer: watch DFS, Dijkstra and A* race through living mazes, and hear them think.",
-      long: "Interactive algorithm visualizer with DFS, Dijkstra and A* on dynamic mazes, with tactile audio feedback for every step the search takes. Won the Apple Swift Student Challenge 2025.",
+      long: "Pick a hero, draw your own walls or randomize them, and send DFS, Dijkstra or A* looking for the way out, step by step and at your speed. A little tune plays while it thinks, with sounds for found and for stuck. Won the Apple Swift Student Challenge 2025.",
       tech: ["Swift", "SwiftUI", "AVKit", "Observation"],
-      colors: ["#1b3fa8", "#5f8cff"],
-      glyph: "maze",
+      colors: ["#ff8a00", "#ffb13d"],
+      icon: "/icons/notlost.webp",
       device: "ipad",
+      shot: "/shots/notlost.webp",
       links: [["source", "https://github.com/Ronuhz/Swift-Student-Challenge-2025"]],
     },
     {
-      id: "lumenis",
-      name: "Lumenis",
-      year: "2024",
+      id: "ubb-orar",
+      name: "UBB Orar FMI",
+      year: "2026",
       badge: "on the app store",
       role: "indie · design + engineering",
       platforms: "iOS",
-      blurb: "A tactile, native AI image generator with fluid animations and fine-grained style controls.",
-      long: "Native iOS image generation that feels like an instrument, not a form: fluid animations, fine-grained style controls and a local library built on SwiftData.",
-      tech: ["Swift", "SwiftUI", "SwiftData", "AIProxy", "Replicate"],
-      colors: ["#ff4a1c", "#ff86cf"],
-      glyph: "spark",
+      blurb: "My faculty's timetable as a native app: what's next, where to go, and when there's time for coffee.",
+      long: "The timetable for UBB's Faculty of Mathematics and Computer Science, made for the walk between classes: a day agenda, Home Screen widgets, Live Activities that count down the current class, and directions to the building. Works offline, no account needed.",
+      tech: ["Swift", "SwiftUI", "WidgetKit", "ActivityKit", "MapKit", "Foundation Models"],
+      colors: ["#dbe4f2", "#ffffff"],
+      icon: "/icons/ubb-orar.webp",
       device: "phone",
-      links: [["app store", "https://apps.apple.com/app/apple-store/id6670686446"]],
+      shot: "/shots/ubb-orar.webp",
+      links: [["app store", "https://apps.apple.com/ro/app/ubb-orar-fmi/id6816626047"]],
     },
     {
       id: "huffman",
@@ -85,10 +98,29 @@ export const CONFIG = {
       platforms: "Windows · x86",
       blurb: "A file and directory compressor written in 32-bit x86 Assembly. Yes, by hand.",
       long: "Custom file and directory compressor and decompressor using Huffman coding, written in 32-bit x86 Assembly (NASM) against the Win32 API.",
-      tech: ["x86 Assembly", "NASM", "Win32 API", "C"],
-      colors: ["#0b0a0a", "#3a3839"],
-      glyph: "tree",
+      tech: ["x86 Assembly", "NASM", "Win32 API"],
+      colors: ["#3a1fd6", "#8163ff"],
+      glyph: "zip",
       device: "window",
+      // real output: main.exe from the repo, run on the repo's own testfiles folder
+      terminal: [
+        "C:\\huffman>main.exe -c testfiles out.ac",
+        "Counting files",
+        "5 files found",
+        "Compressing: a.ac",
+        "Writing compressed data to disk",
+        "Compressing: IMG_2950.jpeg",
+        "Writing compressed data to disk",
+        "Compressing: medium.pdf",
+        "Writing compressed data to disk",
+        "Compressing: secrets\\conf.txt",
+        "Writing compressed data to disk",
+        "Compressing: small.txt",
+        "Writing compressed data to disk",
+        "Done!",
+        "",
+        "C:\\huffman>",
+      ],
       links: [["source", "https://github.com/Ronuhz/nasm-huffman-archiver"]],
     },
   ] as App[],

@@ -160,6 +160,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   return (
     <div
       id="intro"
+      data-nosnippet="" // keeps "tap to continue" and the flash warning out of search results
       ref={root}
       className={phase === "fading" ? "gone" : launching ? "launching" : phase === "playing" && idle ? "idle" : ""}
       role="button"

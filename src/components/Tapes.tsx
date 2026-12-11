@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { sfx } from "@/lib/sfx";
 
 /* The crossing marquee tapes, but physical: grab one and it stretches like a rubber band, let go and
-   it twangs back. Pull too far and it rips where it's most stretched; the halves hang from the sides
+   it snaps back with a pluck; click one and it hops. Pull too far and it rips where it's most stretched; the halves hang from the sides
    and swing, then drop away, and a fresh tape unrolls in.
 
    Each tape is a Verlet rope pinned just past both edges of the band. The ribbon (dark/orange strip,
@@ -18,6 +18,7 @@ const ITER = 14;
 const GRAV = 2600; // px/s², torn pieces only (an intact tape is taut)
 const RIP = 1.22; // stretch (length / rest) of one side of the grab where it tears
 const HANG = 2.2; // s the torn halves hang from the sides before they drop
+const CLICK = 6; // px of travel below which a press is a flick, not a pull
 const UNROLL = 0.6; // s for a fresh tape to unroll
 
 type P = { x: number; y: number; px: number; py: number; pin: { x: number; y: number } | null };
@@ -30,6 +31,7 @@ interface Tape {
   T: number; // thickness
   speed: number; // texture px/s (signed)
   scroll: number;
+  flow: number; // 0..1 of the scroll speed: eases to a stop in your hand
   rest: number;
   a: { x: number; y: number };
   b: { x: number; y: number };
@@ -53,7 +55,8 @@ export function Tapes({ words }: { words: string[] }) {
     if (!gl && !ctx) return;
     let tapes: Tape[] = [];
     let W = 0, H = 0, EXT = 0, S = 1, raf = 0, last = 0, acc = 0, visible = true, alive = true;
-    let grab: { tape: Tape; piece: Piece; p: P; id: number } | null = null;
+    let grab: { tape: Tape; piece: Piece; p: P; id: number; dx: number; dy: number; from: { x: number; y: number }; moved: boolean; mouse: boolean; creak: number } | null = null;
+    let brush = { x: 0, y: 0 };
     let pointer = { x: 0, y: 0 };
     let dirty = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
@@ -63,7 +66,7 @@ export function Tapes({ words }: { words: string[] }) {
       W = host.clientWidth;
       const Hb = host.clientHeight;
       EXT = Math.round(innerHeight * 0.55);
-      H = Hb + 2 * EXT;
+      H = Hb + EXT + Math.round(innerHeight * 1.15); // torn halves hang and fall well below the band
       S = Math.min(devicePixelRatio || 1, gl ? 3 : 2);
       canvas.style.top = -EXT + "px";
       canvas.style.height = H + "px";
@@ -152,7 +155,7 @@ export function Tapes({ words }: { words: string[] }) {
       const b = { x: cx + (L / 2) * Math.cos(ang), y: cy + (L / 2) * Math.sin(ang) };
       const rev = el.querySelector(".mq")?.classList.contains("rev");
       const t: Tape = {
-        el, tex, tile, rowW, T, speed: rev ? -rowW / 40 : rowW / 32, scroll: 0, rest: L / (N - 1), a, b,
+        el, tex, tile, rowW, T, speed: rev ? -rowW / 40 : rowW / 32, scroll: 0, flow: 1, rest: L / (N - 1), a, b,
         pieces: [], torn: false, hangUntil: 0, respawnAt: 0, unroll: 1, fromRight: k % 2 === 1,
       };
       lay(t);
@@ -173,7 +176,8 @@ export function Tapes({ words }: { words: string[] }) {
     /* ---------- physics ---------- */
     const step = (now: number) => {
       for (const t of tapes) {
-        if (!t.torn) t.scroll += t.speed * DT;
+        t.flow += ((grab?.tape === t ? 0 : 1) - t.flow) * Math.min(1, DT * 9);
+        if (!t.torn) t.scroll += t.speed * t.flow * DT;
         if (t.unroll < 1) t.unroll = Math.min(1, t.unroll + DT / UNROLL);
         if (t.torn && now > t.hangUntil && grab?.tape !== t) for (const pc of t.pieces) for (const p of pc.pts) p.pin = null;
         const g = t.torn ? GRAV : 0, damp = t.torn ? 0.995 : 0.99;
@@ -182,8 +186,8 @@ export function Tapes({ words }: { words: string[] }) {
             if (grab?.p === p) {
               p.px = p.x;
               p.py = p.y;
-              p.x += (pointer.x - p.x) * 0.5;
-              p.y += (pointer.y - p.y) * 0.5;
+              p.x += (pointer.x - grab.dx - p.x) * 0.5;
+              p.y += (pointer.y - grab.dy - p.y) * 0.5;
               continue;
             }
             if (p.pin) {
@@ -242,6 +246,20 @@ export function Tapes({ words }: { words: string[] }) {
         if (n && q[i].pin) out.push({ r: len / (n * rest), lo: Math.min(gi, i), hi: Math.max(gi, i) });
       }
       return out;
+    };
+
+    /* how hard a held tape is stretched: 0 slack .. 1 about to rip */
+    const tension = (g: { tape: Tape; piece: Piece; p: P }) => {
+      const s = sides(g.piece, g.piece.pts.indexOf(g.p), g.tape.rest);
+      // a sideways pull of d stretches the tape by ~d², so the root follows the hand
+      return Math.sqrt(Math.min(1, (Math.max(1, ...s.map((x) => x.r)) - 1) / (RIP - 1)));
+    };
+
+    /* push the tape sideways around one point; the wave runs out to both ends by itself */
+    const flick = (pc: Piece, gi: number, v: number) => {
+      pc.pts.forEach((p, i) => {
+        if (!p.pin) p.py -= v * Math.exp(-((i - gi) ** 2) / 14);
+      });
     };
 
     const maybeRip = (t: Tape, pc: Piece, now: number) => {
@@ -369,7 +387,7 @@ export function Tapes({ words }: { words: string[] }) {
             const f = Math.max(0, Math.min(1, ((pt.x - p1.x) * dx + (pt.y - p1.y) * dy) / l2));
             if (Math.hypot(pt.x - (p1.x + dx * f), pt.y - (p1.y + dy * f)) < t.T / 2 + 4) {
               const j = f < 0.5 ? i : i + 1;
-              return { tape: t, piece: pc, p: q[j] };
+              return { tape: t, piece: pc, p: q[j], gi: j };
             }
           }
         }
@@ -381,9 +399,11 @@ export function Tapes({ words }: { words: string[] }) {
       const pt = local(e), h = hit(pt);
       if (!h) return;
       sfx.unlock();
-      sfx.tick(0.08);
+      const mouse = e.pointerType === "mouse";
+      if (mouse) sfx.pat(); // on touch this may still turn into a page scroll, so stay quiet until it's a pull
       if (h.p.pin) h.p.pin = null; // grabbing an end pulls it free of its pin
-      grab = { ...h, id: e.pointerId };
+      // hold it where it was touched: the tape mustn't jump under the finger
+      grab = { tape: h.tape, piece: h.piece, p: h.p, id: e.pointerId, dx: pt.x - h.p.x, dy: pt.y - h.p.y, from: pt, moved: false, mouse, creak: 0 };
       pointer = pt;
       host.setPointerCapture(e.pointerId);
       host.classList.add("grabbing");
@@ -392,15 +412,35 @@ export function Tapes({ words }: { words: string[] }) {
     };
     const onMove = (e: PointerEvent) => {
       const pt = local(e);
-      if (grab && e.pointerId === grab.id) pointer = pt;
-      else if (e.pointerType === "mouse") host.classList.toggle("over", !!hit(pt));
+      if (grab && e.pointerId === grab.id) {
+        pointer = pt;
+        if (!grab.moved && Math.hypot(pt.x - grab.from.x, pt.y - grab.from.y) > CLICK) {
+          grab.moved = true;
+          if (!grab.mouse) sfx.pat();
+        }
+        // it creaks as it tightens, a step at a time, higher the closer it is to ripping
+        if (!grab.tape.torn) {
+          const k = Math.floor(tension(grab) * 9);
+          if (k > grab.creak) sfx.creak(k / 9);
+          grab.creak = k;
+        }
+      } else if (e.pointerType === "mouse") {
+        const h = hit(pt);
+        host.classList.toggle("over", !!h);
+        // brushing across an intact tape makes it shiver
+        if (h && !h.tape.torn) flick(h.piece, h.gi, Math.max(-1.2, Math.min(1.2, (pt.y - brush.y) * 0.05)));
+        brush = pt;
+      }
     };
     const onUp = (e: PointerEvent) => {
       if (!grab || e.pointerId !== grab.id) return;
-      const { tape, piece, p } = grab;
-      if (!tape.torn) {
-        const s = sides(piece, piece.pts.indexOf(p), tape.rest);
-        sfx.twang(Math.min(1, (Math.max(1, ...s.map((x) => x.r)) - 1) / (RIP - 1)));
+      const { tape, piece, p, dy, moved } = grab;
+      // a cancelled touch became a page scroll: let go silently
+      if (!tape.torn && e.type !== "pointercancel") {
+        const gi = piece.pts.indexOf(p);
+        if (!moved) flick(piece, gi, dy > 0 ? -5 : 5); // pressed above the middle: it dips, below: it hops
+        // like a string: where you pluck it picks the note, how far you pulled picks the bite
+        sfx.pluck(moved ? tension(grab) : 0, gi / (N - 1), tapes.indexOf(tape));
       }
       grab = null;
       host.classList.remove("grabbing");
@@ -478,7 +518,7 @@ void main() {
 const FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec2 vAB;
-uniform sampler2D uTex; uniform vec2 uTorn; uniform float uSeed;
+uniform sampler2D uTex; uniform vec2 uTorn; uniform float uSeed, uFade;
 out vec4 o;
 float h(float x) { return fract(sin(x * 12.9898 + uSeed * 78.233) * 43758.5453); }
 float jag(float v, float k) { float t = v * 7.0, i = floor(t); return mix(h(i + k), h(i + 1.0 + k), fract(t)) * 10.0 + 1.0; }
@@ -487,6 +527,7 @@ void main() {
   float a = 1.0;
   if (uTorn.x > 0.5) a *= edge(vAB.x, jag(vUv.y, 0.0));
   if (uTorn.y > 0.5) a *= edge(vAB.y, jag(vUv.y, 31.0));
+  a *= smoothstep(0.0, uFade, gl_FragCoord.y); // never a hard cut at the canvas's bottom edge
   o = texture(uTex, vUv) * a;
 }`;
 
@@ -512,7 +553,7 @@ function createRibbonGL(canvas: HTMLCanvasElement) {
     return null;
   }
   const U = (n: string) => gl.getUniformLocation(prog, n);
-  const u = { res: U("uRes"), scroll: U("uScroll"), rowW: U("uRowW"), tex: U("uTex"), torn: U("uTorn"), seed: U("uSeed") };
+  const u = { res: U("uRes"), scroll: U("uScroll"), rowW: U("uRowW"), tex: U("uTex"), torn: U("uTorn"), seed: U("uSeed"), fade: U("uFade") };
   const vao = gl.createVertexArray();
   const buf = gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -589,6 +630,7 @@ function createRibbonGL(canvas: HTMLCanvasElement) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform2f(u.res, W, H);
       gl.uniform1i(u.tex, 0);
+      gl.uniform1f(u.fade, 160 * (canvas.height / H));
       gl.activeTexture(gl.TEXTURE0);
       for (const t of [...tapes].reverse()) {
         const tx = texs.get(t);

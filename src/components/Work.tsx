@@ -63,34 +63,36 @@ export function Work() {
           const isOpen = open === a.id;
           return (
             <li key={a.id} className={isOpen ? "open" : ""} data-reveal style={{ transitionDelay: idx * 60 + "ms" }}>
-              <button
-                type="button"
-                className="row"
-                aria-expanded={isOpen}
-                onPointerEnter={() => {
-                  if (fine.current && hover !== a.id) sfx.tick(0.035);
-                  hovering.current = true;
-                  loopOn.current?.();
-                  setHover(a.id);
-                }}
-                onClick={() => {
-                  sfx.haptic();
-                  setOpen(isOpen ? null : a.id);
-                }}
-              >
-                <span className="wn">{String(idx + 1).padStart(2, "0")}</span>
-                <AppIcon colors={a.colors} glyph={a.glyph} size={64} className="wi" />
-                <span className="wtb">
-                  <span className="wt">{a.name}</span>
-                  {a.badge && <em className="wbadge" data-sq>{a.badge}</em>}
-                </span>
-                <span className="wd">{a.blurb}</span>
-                <span className="wm">
-                  <span className="wm-y">{a.year}</span>
-                  <span className="wm-p">{a.platforms}</span>
-                </span>
-                <span className="plus" aria-hidden="true">+</span>
-              </button>
+              <h3 className="rowh">
+                <button
+                  type="button"
+                  className="row"
+                  aria-expanded={isOpen}
+                  onPointerEnter={() => {
+                    if (fine.current && hover !== a.id) sfx.tick(0.035);
+                    hovering.current = true;
+                    loopOn.current?.();
+                    setHover(a.id);
+                  }}
+                  onClick={() => {
+                    sfx.haptic();
+                    setOpen(isOpen ? null : a.id);
+                  }}
+                >
+                  <span className="wn">{String(idx + 1).padStart(2, "0")}</span>
+                  <AppIcon colors={a.colors} icon={a.icon} glyph={a.glyph} size={64} className="wi" />
+                  <span className="wtb">
+                    <span className="wt">{a.name}</span>
+                    {a.badge && <em className="wbadge" data-sq>{a.badge}</em>}
+                  </span>
+                  <span className="wd">{a.blurb}</span>
+                  <span className="wm">
+                    <span className="wm-y">{a.year}</span>
+                    <span className="wm-p">{a.platforms}</span>
+                  </span>
+                  <span className="plus" aria-hidden="true">+</span>
+                </button>
+              </h3>
               <div className="detail" inert={!isOpen}>
                 <div className="detail-in">
                   <div className="d-phone">

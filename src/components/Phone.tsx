@@ -33,26 +33,42 @@ export function IPad({ children, width = 460 }: { children: ReactNode; width?: n
   );
 }
 
-/* a macOS-style window, for desktop / systems work */
+/* a Windows console window, for desktop / systems work */
 export function Window({ children, title, width = 520 }: { children: ReactNode; title: string; width?: number }) {
   return (
     <div className="term" style={{ "--tw": width + "px" } as CSSProperties} aria-hidden="true">
       <div className="term-win" data-sq>
-        <div className="term-bar"><i /><i /><i /><span>{title}</span></div>
+        <div className="term-bar">
+          <span>{title}</span>
+          <svg viewBox="0 0 86 10" fill="none" stroke="currentColor"><path d="M0 5h10M38.5.5h9v9h-9zM76 0l10 10M86 0 76 10" /></svg>
+        </div>
         <div className="wscreen">{children}</div>
       </div>
     </div>
   );
 }
 
-/* the screenshot, or a placeholder until there is one */
+/* console output as text, so it stays sharp at any size */
+function Terminal({ lines }: { lines: string[] }) {
+  return (
+    <div className="tty">
+      {lines.map((l, i) => {
+        const cmd = l.match(/^([A-Z]:\\[^>]*>)(.*)$/);
+        return <div key={i}>{cmd ? <>{cmd[1]}<b>{cmd[2]}</b></> : l}{i === lines.length - 1 && <i />}</div>;
+      })}
+    </div>
+  );
+}
+
+/* the screenshot or console output, or a placeholder until there is one */
 function Shot({ app }: { app: App }) {
+  if (app.terminal) return <Terminal lines={app.terminal} />;
   // a plain <img>: mockup screenshots are small and static; next/image would need sizes per device
   // eslint-disable-next-line @next/next/no-img-element
-  if (app.shot) return <img className="shot" src={app.shot} alt="" draggable={false} />;
+  if (app.shot) return <img className="shot" src={app.shot} alt={`${app.name}, ${app.platforms} app screenshot`} draggable={false} />;
   return (
     <div className="shot-ph" style={{ "--a": app.colors[0], "--b": app.colors[1] } as CSSProperties}>
-      <AppIcon colors={app.colors} glyph={app.glyph} size={64} />
+      <AppIcon colors={app.colors} icon={app.icon} glyph={app.glyph} size={64} />
       <span>{app.name}</span>
     </div>
   );
@@ -61,7 +77,7 @@ function Shot({ app }: { app: App }) {
 /* the right device for each app */
 export function Device({ app, width }: { app: App; width: number }) {
   if (app.device === "ipad") return <IPad width={width * 1.9}><Shot app={app} /></IPad>;
-  if (app.device === "window") return <Window title={app.name} width={width * 2}><Shot app={app} /></Window>;
+  if (app.device === "window") return <Window title={app.terminal ? "Command Prompt" : app.name} width={width * 2}><Shot app={app} /></Window>;
   return <Phone width={width}><Shot app={app} /></Phone>;
 }
 

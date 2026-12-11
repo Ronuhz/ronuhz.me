@@ -2,30 +2,24 @@ import { CSSProperties } from "react";
 import type { Glyph } from "@/content";
 
 const glyphs: Record<Glyph, React.ReactNode> = {
-  maze: (
-    <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 20h60v60H20V40M40 20v40h20M80 40H60v-.01" opacity=".55" />
-      <path d="M28 72h22V50h22V28" stroke="#ffe3f5" strokeWidth="8" />
-      <circle cx="72" cy="28" r="6" fill="#fff" stroke="none" />
-    </g>
-  ),
-  spark: (
-    <g fill="#fff">
-      <path d="M50 12c3 20 10 30 30 34-20 4-27 14-30 34-3-20-10-30-30-34 20-4 27-14 30-34Z" />
-      <circle cx="78" cy="22" r="5" opacity=".8" />
-    </g>
-  ),
-  tree: (
-    <g fill="none" stroke="#ff86cf" strokeWidth="5" strokeLinecap="round">
-      <path d="M50 22 30 48M50 22l20 26M30 48 20 72M30 48l12 24" />
-      <circle cx="50" cy="20" r="7" fill="#ff86cf" stroke="none" />
-      {[[20, 76], [42, 76], [70, 52]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="6" fill="#fff" stroke="none" />)}
+  // a zipper pulled open on a Huffman tree; drawn past the viewBox so it bleeds to the icon's edges
+  zip: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M50 74C46 40 10 14-18-34h136C90 14 54 40 50 74Z" fill="#140a3a" />
+      <g fill="none" stroke="#ffe3f5" strokeWidth="12" strokeLinecap="butt" strokeDasharray="6 6">
+        <path d="M50 74C46 40 10 14-18-34M50 74C54 40 90 14 118-34M50 84v60" />
+      </g>
+      <path d="M50 38 28-4M50 38 64 10M64 10 52-16M64 10 82-16" fill="none" stroke="#ff86cf" strokeWidth="5" />
+      <g fill="#fff"><circle cx="28" cy="-4" r="7" /><circle cx="52" cy="-16" r="7" /><circle cx="82" cy="-16" r="7" /></g>
+      <path d="M35 62h30l-6 24H41Z" fill="#fff" stroke="#fff" strokeWidth="6" />
+      <rect x="42" y="80" width="16" height="36" rx="8" fill="#0b0a0a" />
     </g>
   ),
 };
 
 export function AppIcon({
   colors,
+  icon,
   glyph,
   letter,
   size = 56,
@@ -33,6 +27,7 @@ export function AppIcon({
   style,
 }: {
   colors: [string, string];
+  icon?: string;
   glyph?: Glyph;
   letter?: string;
   size?: number;
@@ -46,8 +41,11 @@ export function AppIcon({
       style={{ width: size, height: size, borderRadius: size * 0.225, background: `linear-gradient(155deg, ${colors[1]}, ${colors[0]} 70%)`, ...style }}
       aria-hidden="true"
     >
-      {glyph ? (
-        <svg viewBox="0 0 100 100">{glyphs[glyph]}</svg>
+      {icon ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={icon} alt="" width={size} height={size} draggable={false} />
+      ) : glyph ? (
+        <svg viewBox="0 0 100 100" overflow="visible">{glyphs[glyph]}</svg>
       ) : (
         <b style={{ fontSize: size * 0.62 }}>{letter}</b>
       )}
