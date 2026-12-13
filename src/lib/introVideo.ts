@@ -1,34 +1,55 @@
-/* Safari plays the intro's picture as a video instead of rendering it live.
-   WebKit paints filters, blends and clipped text on the CPU, so the live intro ran at ~20 fps there with
-   long freezes. The videos are rendered in Chrome, frame by frame, by scripts/render-video.ts (picture only).
+/* The intro's picture plays as a video instead of rendering live, for performance: WebKit paints filters,
+   blends and clipped text on the CPU, so the live intro ran at ~20 fps there with long freezes, and Chrome
+   drops frames on the plates and chalk too. The videos are rendered in Chrome, frame by frame, by
+   scripts/render-video.ts (picture only), in two encodings of the same frames:
+     <name>.mp4       HEVC 10-bit, for WebKit (Safari, every iOS browser), which always decodes it in hardware
+     <name>.h264.mp4  H.264, for every other browser: Chrome only plays HEVC with a hardware decoder, while
+                      H.264 decodes in hardware almost everywhere and is the cheapest in software
    Everything else is the same code in both: the music and foley, the flashes (so they stay HDR), the film
    grain and the buttons. Intro.tsx keeps the video locked to the music clock with syncVideo().
-   If the video can't be used (failed download, odd window shape) the intro simply plays live.
-     ?video=1 forces it in any browser that plays HEVC, ?video=0 turns it off */
+   If the video can't be used (no decoder, failed download, odd window shape) the intro simply plays live.
+     ?video=1 forces it, ?video=0 turns it off */
 import { music } from "./music";
 
-/* aspect ratio of each file in public/intro; keep in step with SIZES in scripts/render-video.ts */
+/* each file in public/intro: aspect ratio, and what the decoder check needs (size, bitrate of the .h264 file).
+   Keep in step with SIZES in scripts/render-video.ts */
 const VARIANTS = [
-  { src: "/intro/desktop.mp4", ar: 16 / 9 },
-  { src: "/intro/tablet.mp4", ar: 3 / 4 },
-  { src: "/intro/portrait.mp4", ar: 9 / 16 },
+  { name: "desktop", ar: 16 / 9, w: 2560, h: 1440, bitrate: 3_700_000 },
+  { name: "tablet", ar: 3 / 4, w: 1440, h: 1920, bitrate: 3_200_000 },
+  { name: "portrait", ar: 9 / 16, w: 1080, h: 1920, bitrate: 2_500_000 },
 ];
+type Variant = (typeof VARIANTS)[number];
 /* the video is stretched to fill the window, like the poster type is live; past this it'd look wrong */
 const MAX_STRETCH = 1.3;
 
-/* GestureEvent only exists in WebKit: Safari, and every browser on iOS */
-const wanted = () => {
-  const q = new URLSearchParams(location.search).get("video");
-  if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) return false; // needed to stay in sync
-  return q === null ? "GestureEvent" in window : q !== "0";
-};
+const H264 = 'video/mp4; codecs="avc1.640033"'; // High profile, level 5.1
+
+/* can this browser decode the H.264 file? (mediaCapabilities also knows about hardware support) */
+async function decodes(v: Variant): Promise<boolean> {
+  if (!document.createElement("video").canPlayType(H264)) return false;
+  if (!navigator.mediaCapabilities) return true;
+  try {
+    const r = await navigator.mediaCapabilities.decodingInfo({
+      type: "file",
+      video: { contentType: H264, width: v.w, height: v.h, bitrate: v.bitrate, framerate: 60 },
+    });
+    return r.supported;
+  } catch {
+    return true; // couldn't ask; canPlayType already said yes
+  }
+}
 
 /** the video for this window, or null to play live */
-export function pickVideo(): string | null {
-  if (!wanted()) return null;
-  const ar = innerWidth / innerHeight, off = (v: { ar: number }) => Math.max(ar / v.ar, v.ar / ar);
+export async function pickVideo(): Promise<string | null> {
+  if (!("requestVideoFrameCallback" in HTMLVideoElement.prototype)) return null; // needed to stay in sync
+  const q = new URLSearchParams(location.search).get("video");
+  if (q === "0") return null;
+  const ar = innerWidth / innerHeight, off = (v: Variant) => Math.max(ar / v.ar, v.ar / ar);
   const best = VARIANTS.reduce((a, b) => (off(b) < off(a) ? b : a));
-  return off(best) <= MAX_STRETCH ? best.src : null;
+  if (off(best) > MAX_STRETCH) return null;
+  // GestureEvent only exists in WebKit
+  if ("GestureEvent" in window) return `/intro/${best.name}.mp4`;
+  return q !== null || (await decodes(best)) ? `/intro/${best.name}.h264.mp4` : null;
 }
 
 /* downloaded whole before it starts, so it can't buffer mid-song; kept for replays */

@@ -431,7 +431,7 @@ async function predecode(urls: string[]) {
 }
 
 /* mounted with the gate when the intro plays live: fetch + decode the plates, bake the chalk type, solve the
-   maze. Not a <link rel=preload> in the HTML: the server can't tell Safari apart, which plays a video instead
+   maze. Not a <link rel=preload> in the HTML: the server can't tell which browsers play a video instead
    (lib/introVideo.ts) and would download every plate for nothing */
 export function Preload() {
   useEffect(() => {
@@ -443,7 +443,7 @@ export function Preload() {
   return null;
 }
 
-/* the picture is a video (Safari): only the sound each word of a Big phrase makes as it lands */
+/* the picture is a video: only the sound each word of a Big phrase makes as it lands */
 export function Blups({ words, every = 1 }: { words: number; every?: number }) {
   const n = useTick(words - 1, every);
   useEffect(() => sfx.blup(n), [n]);

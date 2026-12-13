@@ -14,7 +14,7 @@ bun run build
 | --- | --- |
 | `src/content.ts` | **all copy**: name, tagline, email, links, the apps, stack, about, recommended tools. Taken from ronuhz-me.pages.dev. |
 | `src/components/frames.tsx` | the intro script. Each frame has `s` (length in 16th notes @ 126 bpm) and `m` (song section). |
-| `src/lib/introVideo.ts` | Safari only: plays the intro's picture as a video, kept on the music clock. |
+| `src/lib/introVideo.ts` | Plays the intro's picture as a video (HEVC in Safari, H.264 elsewhere), kept on the music clock. |
 | `src/lib/music.ts` | the intro's music clock: plays the track in `public/_local/` by default, with a procedural WebAudio score as the fallback (`?ref=0`). The intro frames are cued off this clock. |
 | `src/lib/sfx.ts` | shared audio context + UI sounds (ticks, whoosh, haptic). |
 | `src/app/site.css` | the site's design rules (accent, corner, type and motion scales). Loaded last, wins over `globals.css`; the intro doesn't use it. |
@@ -38,11 +38,11 @@ bun run build
 - Don't put `translate:` and `transform:` in the same CSS rule: lightningcss drops the `translate`.
 - With `cacheComponents` on, don't call `Math.random()`/`Date` during render. Use `makeRnd(seed)` from `sfx.ts` or do it in an effect.
 
-## Safari plays a video
+## The intro plays as a video
 
-WebKit can't render the intro live at full speed, so Safari (and every iOS browser) plays the picture from `public/intro/{desktop,tablet,portrait}.mp4` (HEVC, no sound). The music, foley, flashes (still HDR), grain and buttons stay live on top. The closest shape is stretched to the window; if none fits or the download fails, the intro plays live. `?video=0` turns the video off, `?video=1` forces it.
+For performance, the intro's picture is a pre-rendered video rather than rendered live (WebKit manages ~20 fps live, and Chrome drops frames too). Safari and every iOS browser play `public/intro/{desktop,tablet,portrait}.mp4` (HEVC 10-bit); other browsers play the `.h264.mp4` copies (H.264, decoded in hardware almost everywhere). No sound in either. The music, foley, flashes (still HDR), grain and buttons stay live on top. The closest shape is stretched to the window; if none fits or the download fails, the intro plays live. `?video=0` turns the video off, `?video=1` forces it.
 
-**Re-render it whenever the intro's frames, plates or `ref-map.json` change**, or Safari keeps showing the old one:
+**Re-render it whenever the intro's frames, plates or `ref-map.json` change**, or the browsers keep showing the old one:
 
 ```sh
 bun run build && bun run start -p 3312

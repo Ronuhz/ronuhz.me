@@ -32,7 +32,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const cueDue = useRef<number[]>([]);
   const [idle, setIdle] = useState(false);
   const stopLog = useRef(() => {});
-  // Safari: the picture is a pre-rendered video (lib/introVideo.ts). undefined until we know, null = live
+  // the picture is a pre-rendered video where it decodes smoothly (lib/introVideo.ts). undefined until we know, null = live
   const [video, setVideo] = useState<string | null>();
   const [waiting, setWaiting] = useState(false); // tapped before the video finished downloading
   const vid = useRef<HTMLVideoElement>(null);
@@ -42,8 +42,10 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
   useLayoutEffect(() => {
     // depends on the browser and the window's shape, so it can't be known while rendering on the server
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVideo(pickVideo());
+    let live = true;
+    // a tap before the answer has started the intro live: stay live
+    pickVideo().then((v) => live && setVideo(tapped.current ? null : v), () => live && setVideo(null));
+    return () => { live = false; };
   }, []);
   useEffect(() => {
     const v = vid.current;
