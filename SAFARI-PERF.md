@@ -2,6 +2,8 @@
 
 Symptom: in Safari the intro sometimes stutters or freezes completely. It's worst on the chalk/pastel text over the plates, but it happens elsewhere too.
 
+**Superseded (2026-12-13):** measured in WebKit on an M2 Pro, the live intro below still ran at ~20 fps for its first 5 s (the chalk bake competing with playback), with freezes over 300 ms. Safari now plays the picture as a pre-rendered video (`src/lib/introVideo.ts`, README): 60 fps, no long frames. The rest of this file applies to the live version, which Safari only uses as a fallback. `public/visuals/pastel-tex.webp` must exist: without it the bake fails and the live filter freezes WebKit for 1.6 s.
+
 Status (2026-12-09): steps 1, 2, 4 and 4b are implemented. Step 0's `?perf` flags exist (`src/lib/perf.ts`), but the Safari Timelines recording and step 5 on real Safari/iOS haven't been done yet. Plate originals are backed up in `../visuals-original/`; re-bake with `bun scripts/bake-plates.ts`.
 
 ## Why Safari in particular

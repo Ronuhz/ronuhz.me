@@ -16,6 +16,11 @@
 #stage > .box, #stage > .pbox { animation: punch 0.45s var(--out) both; }
 @keyframes punch { from { scale: 1.08; } }
 
+/* Safari: the intro's picture as a video, under the live flashes and grain (lib/introVideo.ts) */
+.film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+#intro.launching .film-video { visibility: hidden; }
+.vid-wait { position: absolute; left: 0; right: 0; top: 24vh; z-index: 2; }
+
 .strobe { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; }
 .strobe.hdr { opacity: 1; width: 100%; height: 100%; } /* WebGPU canvas; transparent until it flashes */
 

@@ -1,6 +1,5 @@
 "use client";
 import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { preload } from "react-dom";
 import { FitBox } from "./FitBox";
 import { buildMaze } from "./Phone";
 import { makeRnd, sfx } from "@/lib/sfx";
@@ -18,6 +17,7 @@ export interface Frame {
   poster?: boolean;
   tint?: number;
   glitch?: boolean; // scanline tear on the cut
+  big?: { words: number; every?: number }; // a Big phrase's timing, for its sounds when the picture is a video
 }
 
 /* ---------- timing ----------
@@ -421,6 +421,7 @@ async function predecode(urls: string[]) {
   const worker = async () => {
     while (i < urls.length) {
       const img = new Image();
+      img.fetchPriority = "low";
       img.src = urls[i++];
       decoded.push(img);
       await img.decode().catch(() => {});
@@ -429,13 +430,23 @@ async function predecode(urls: string[]) {
   await Promise.all([worker(), worker(), worker()]);
 }
 
-/* mounted with the gate: fetch + decode the plates, bake the chalk type, solve the maze */
-function Preload() {
-  allPlateUrls().forEach((u) => preload(u, { as: "image", fetchPriority: "low" }));
+/* mounted with the gate when the intro plays live: fetch + decode the plates, bake the chalk type, solve the
+   maze. Not a <link rel=preload> in the HTML: the server can't tell Safari apart, which plays a video instead
+   (lib/introVideo.ts) and would download every plate for nothing */
+export function Preload() {
   useEffect(() => {
     getMaze();
-    predecode(allPlateUrls()).then(() => bakeChalk(CHALK));
+    predecode(allPlateUrls())
+      .then(() => bakeChalk(CHALK))
+      .then(() => (document.documentElement.dataset.introReady = "1")); // scripts/render-video.ts waits for this
   }, []);
+  return null;
+}
+
+/* the picture is a video (Safari): only the sound each word of a Big phrase makes as it lands */
+export function Blups({ words, every = 1 }: { words: number; every?: number }) {
+  const n = useTick(words - 1, every);
+  useEffect(() => sfx.blup(n), [n]);
   return null;
 }
 
@@ -546,7 +557,6 @@ export const buildFrames = (): Frame[] => {
               <button type="button" className="warn-skip" data-skip data-sq>skip to site</button>
             </div>
           </div>
-          <Preload />
         </>
       ),
     },
@@ -561,26 +571,26 @@ export const buildFrames = (): Frame[] => {
     { bg: "void", s: 8, m: "a", fx: ["swell"], node: <Alive /> },
     { bg: "void", s: 4, m: "a", fx: ["impact"], node: <Plate v="figures" /> },
     // B · gestures (drums in)
-    { bg: "void", s: 4, m: "b", fx: ["impact", "woah"], node: <Plate v="eye"><Big text="every" ink /></Plate> },
+    { bg: "void", s: 4, m: "b", fx: ["impact", "woah"], big: { words: 1 }, node: <Plate v="eye"><Big text="every" ink /></Plate> },
     { bg: "orange", s: 12, m: "b", fx: ["tap"], node: <Tap /> },
-    { bg: "void", s: 4, m: "b", fx: ["kaboom"], node: <Plate v="smear"><Big text="every" /></Plate> },
+    { bg: "void", s: 4, m: "b", fx: ["kaboom"], big: { words: 1 }, node: <Plate v="smear"><Big text="every" /></Plate> },
     { bg: "void", s: 12, m: "b", fx: ["boing"], node: <Rubber /> },
-    { bg: "void", s: 4, m: "b", node: <Plate v="horse"><Big text="every" ink /></Plate> },
+    { bg: "void", s: 4, m: "b", big: { words: 1 }, node: <Plate v="horse"><Big text="every" ink /></Plate> },
     { bg: "paper", s: 12, m: "b", fx: ["swipe"], node: <Swipe /> },
-    { bg: "void", s: 4, m: "b", node: <Plate v="rose"><Big text="every" /></Plate> },
+    { bg: "void", s: 4, m: "b", big: { words: 1 }, node: <Plate v="rose"><Big text="every" /></Plate> },
     { bg: "orange", s: 12, m: "b", fx: ["pinch"], node: <Pinch /> },
     { bg: "void", s: 16, m: "b", fx: ["buzz"], node: <Haptics /> },
     // break · deeper
     { bg: "void", s: 12, m: "brk", fx: ["impact", "glitch"], glitch: true, node: <Words text="so i go deeper" /> },
-    { bg: "void", s: 12, m: "brk", node: <Plate v="moon"><Big text="down to the" every={2} /></Plate> },
+    { bg: "void", s: 12, m: "brk", big: { words: 3, every: 2 }, node: <Plate v="moon"><Big text="down to the" every={2} /></Plate> },
     { bg: "void", s: 16, m: "brk", fx: ["shing"], node: <Metal /> },
-    { bg: "void", s: 12, m: "brk", node: <Plate v="comet" pos="20% 45%"><Big text="and back up to every" every={1} /></Plate> },
+    { bg: "void", s: 12, m: "brk", big: { words: 5, every: 1 }, node: <Plate v="comet" pos="20% 45%"><Big text="and back up to every" every={1} /></Plate> },
     { bg: "void", s: 12, m: "brk", fx: ["blips"], node: <Pixel /> },
     // up · the win
     { bg: "orange", s: 12, m: "up", fx: ["impact", "type"], node: <TypeOn word="2025." flipAt={6} /> },
     { bg: "void", s: 8, m: "up", fx: ["impact"], node: <Plate v="maze" /> },
     { bg: "void", s: 16, m: "up", fx: ["maze"], node: <MazeFrame /> },
-    { bg: "void", s: 12, m: "up", node: <Plate v="fire"><Big text="apple liked it" ink every={2} /></Plate> },
+    { bg: "void", s: 12, m: "up", big: { words: 3, every: 2 }, node: <Plate v="fire"><Big text="apple liked it" ink every={2} /></Plate> },
     { bg: "void", s: 8, m: "up", fx: ["impact"], node: <Plate v="eclipse" /> },
     { bg: "void", s: 16, m: "up", fx: ["braam"], node: <Winner /> },
     { bg: "void", s: 16, m: "up", fx: ["swell", "burst"], glitch: true, node: <Collide a="made" b="by hand" big="by hand." /> },

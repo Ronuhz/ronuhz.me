@@ -1,11 +1,12 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildFrames } from "./frames";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Blups, buildFrames, Preload } from "./frames";
 import { sfx } from "@/lib/sfx";
 import { Cue, music, prefetchRefIfOn } from "@/lib/music";
 import { Hdr, hdrFlash, hdrOff, initHdr } from "@/lib/hdr";
 import { chalkPrims } from "@/lib/chalk";
 import { applyPerfClasses, frameLogger, perfOff } from "@/lib/perf";
+import { loadVideo, pickVideo, syncVideo, videoReady } from "@/lib/introVideo";
 
 type Phase = "gate" | "playing" | "launching" | "fading";
 
@@ -31,6 +32,35 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const cueDue = useRef<number[]>([]);
   const [idle, setIdle] = useState(false);
   const stopLog = useRef(() => {});
+  // Safari: the picture is a pre-rendered video (lib/introVideo.ts). undefined until we know, null = live
+  const [video, setVideo] = useState<string | null>();
+  const [waiting, setWaiting] = useState(false); // tapped before the video finished downloading
+  const vid = useRef<HTMLVideoElement>(null);
+  const vidReady = useRef<Promise<boolean> | null>(null);
+  const tapped = useRef(false);
+  const stopSync = useRef(() => {});
+
+  useLayoutEffect(() => {
+    // depends on the browser and the window's shape, so it can't be known while rendering on the server
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVideo(pickVideo());
+  }, []);
+  useEffect(() => {
+    const v = vid.current;
+    if (!video || !v) return;
+    const ready = loadVideo(video).then((u) => {
+      v.src = u;
+      return videoReady(v);
+    });
+    vidReady.current = ready.then(
+      () => true,
+      (e) => {
+        console.warn("intro video unavailable, playing live", e);
+        setVideo(null);
+        return false;
+      }
+    );
+  }, [video]);
 
   useEffect(() => sfx.subscribe(setMuted), []);
 
@@ -53,6 +83,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
       } // a launched intro hands its groove to Afterglow; don't kill it
       music.onCue = music.onEnd = music.onFlash = music.onBeat = undefined;
       ts.forEach(clearTimeout);
+      stopSync.current();
     };
   }, []);
 
@@ -60,6 +91,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     (how: "launch" | "fade") => {
       if (ended.current) return;
       ended.current = true;
+      stopSync.current();
       music.stop();
       stopLog.current();
       document.documentElement.classList.remove("intro-cover"); // the site paints again from the cut on
@@ -81,8 +113,19 @@ export function Intro({ onDone }: { onDone: () => void }) {
     [onDone]
   );
 
-  const start = useCallback(() => {
-    sfx.unlock();
+  const start = useCallback(async () => {
+    if (tapped.current) return;
+    tapped.current = true;
+    sfx.unlock(); // has to happen inside the tap
+    if (vidReady.current) {
+      const t = setTimeout(() => setWaiting(true), 120);
+      const ok = await Promise.race([vidReady.current, new Promise<null>((r) => setTimeout(() => r(null), 12000))]);
+      clearTimeout(t);
+      setWaiting(false);
+      if (ended.current) return; // skipped while it loaded
+      if (ok && vid.current) stopSync.current = syncVideo(vid.current);
+      else setVideo(null);
+    }
     setPhase("playing");
     stopLog.current = frameLogger();
     music.onCue = (k, ms) => {
@@ -156,6 +199,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
   const f = frames[i];
   const launching = phase === "launching";
+  const filmed = !!video && i > 0; // the video has the picture; only the gate is drawn live
 
   return (
     <div
@@ -173,10 +217,16 @@ export function Intro({ onDone }: { onDone: () => void }) {
         advance();
       }}
     >
-      <ChalkDefs />
-      <div id="stage" key={i} className={f.bg + (i > 0 ? " flash" : "") + (f.poster ? ` poster t${f.tint ?? 0}` : "") + (f.glitch ? " glitch" : "")}>
-        {f.node}
-      </div>
+      {video === null && <Preload />}
+      {video === null && <ChalkDefs />}
+      {video && <video ref={vid} className="film-video" muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-hidden="true" tabIndex={-1} />}
+      {filmed && f.big && <Blups key={i} {...f.big} />}
+      {!filmed && (
+        <div id="stage" key={i} className={f.bg + (i > 0 ? " flash" : "") + (f.poster ? ` poster t${f.tint ?? 0}` : "") + (f.glitch ? " glitch" : "")}>
+          {f.node}
+        </div>
+      )}
+      {waiting && <p className="sm vid-wait" role="status">loading…</p>}
       <div className="strobe" ref={strobe} aria-hidden="true" />
       <canvas className="strobe hdr" ref={hdrCanvas} aria-hidden="true" />
       <div className="chrome">

@@ -49,7 +49,7 @@ export function getChalk(text: string, ink: boolean) {
 }
 
 /* bake these phrases in order (first to appear first); safe to call repeatedly */
-export function bakeChalk(phrases: Phrase[]) {
+export async function bakeChalk(phrases: Phrase[]) {
   if (perfOff("nobake") || perfOff("chalk") || typeof document === "undefined") return;
   queue = phrases;
   if (!hooked) {
@@ -64,7 +64,7 @@ export function bakeChalk(phrases: Phrase[]) {
       }, 400);
     });
   }
-  run();
+  await run();
 }
 
 const idle = () => new Promise<void>((r) => setTimeout(r, 0));

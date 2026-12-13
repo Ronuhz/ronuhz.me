@@ -818,6 +818,8 @@ class Music {
   private warp: { base: number; map: RefMap; fi: number; kick: number } | null = null;
   /* when the current frame becomes visible, on the music clock (audio time + output latency) */
   frameAt = 0;
+  /** when the first cut becomes visible, on the visual clock; the intro video's time 0 (null until it's scheduled) */
+  introAt: number | null = null;
   /** the song's beat in seconds (126 bpm; fitted from the track in ref mode) */
   gridBeat = STEP * 4;
   private g0 = 0; // audio time of one beat of the song
@@ -897,6 +899,7 @@ class Music {
   start(cues: Cue[]) {
     this.fadeOut(0.05);
     this.stop();
+    this.introAt = null;
     this.warp = null;
     this.stepDur = STEP;
     if (refMode() && audio.ctx) {
@@ -1013,6 +1016,7 @@ class Music {
         const d = this.warpDur(step);
         setTimeout(() => (this.stepDur = d), Math.max(0, delay - 4));
       }
+      if (ci === 0) this.introAt = at;
       this.onCue?.(ci, delay);
       setTimeout(() => (this.frameAt = at), Math.max(0, delay - 4));
     }
