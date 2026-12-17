@@ -106,9 +106,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
         }
         later(onDone, 90);
       } else {
-        music.fadeOut(0.1);
         setPhase("fading");
-        later(onDone, 300);
+        later(onDone, 520);
       }
     },
     [onDone]
@@ -129,26 +128,19 @@ export function Intro({ onDone }: { onDone: () => void }) {
     }
     setPhase("playing");
     stopLog.current = frameLogger();
-    music.onCue = (k, ms, at, stepDur) => {
+    music.onCue = (k, ms) => {
       cueDue.current[k] = performance.now() + ms;
       later(() => {
         if (ended.current) return;
         const nx = cueDue.current[k + 1];
         if (nx !== undefined && nx <= performance.now()) return; // fired late; the next cue is already due
-        // Commit the cut and its subdivision together, even after a slow paint.
-        music.frameAt = at;
-        music.stepDur = stepDur;
         setI(k + 1);
       }, ms);
     };
     music.onEnd = (ms) => later(() => end("launch"), ms);
     // bright strobes + background colour flips, scheduled on the music clock
-    let lastFlash = -Infinity;
     music.onFlash = (color, ms, dur = 60, boost = 1) => {
       const due = performance.now() + ms;
-      // Leave space for the type between hits, especially during the poster run.
-      if (due - lastFlash < 210) return;
-      lastFlash = due;
       later(() => {
         if (ended.current) return;
         if (performance.now() > due + dur) return; // its window passed during a stall: drop it, don't strobe a backlog
@@ -162,7 +154,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
         const el = strobe.current;
         if (!el) return;
         el.style.background = color;
-        el.style.opacity = boost > 1 ? "1" : "0.55";
+        el.style.opacity = "1";
         later(() => (el.style.opacity = "0"), dur);
       }, ms);
     };
@@ -176,9 +168,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if ([" ", "Enter"].includes(e.key)) {
-        if (e.target instanceof HTMLButtonElement) return;
         e.preventDefault();
         advance();
       } else if (e.key === "Escape") end("fade");
@@ -217,14 +207,13 @@ export function Intro({ onDone }: { onDone: () => void }) {
       data-nosnippet="" // keeps "tap to continue" and the flash warning out of search results
       ref={root}
       className={phase === "fading" ? "gone" : launching ? "launching" : phase === "playing" && idle ? "idle" : ""}
-      role="dialog"
-      aria-modal="true"
-      tabIndex={-1}
+      role="button"
+      tabIndex={0}
       aria-label="Intro: tap to start, escape to skip"
       onClick={(e) => {
         const t = e.target as HTMLElement;
         if (t.closest("[data-skip]")) return end("fade");
-        if (t.closest(".chrome, .warn")) return;
+        if (t.closest(".chrome")) return;
         advance();
       }}
     >
@@ -237,7 +226,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           {f.node}
         </div>
       )}
-      {(waiting || (phase === "playing" && i === 0)) && <p className="sm vid-wait" role="status">loading…</p>}
+      {waiting && <p className="sm vid-wait" role="status">loading…</p>}
       <div className="strobe" ref={strobe} aria-hidden="true" />
       <canvas className="strobe hdr" ref={hdrCanvas} aria-hidden="true" />
       <div className="chrome">
@@ -252,7 +241,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           >
             {muted ? "sound off" : "sound on"}
           </button>
-          {(phase !== "gate" || waiting) && (
+          {phase !== "gate" && (
             <button type="button" data-sq onClick={() => end("fade")}>
               skip intro
             </button>

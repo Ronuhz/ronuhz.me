@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter, UnifrakturMaguntia } from "next/font/google";
 import { CONFIG } from "@/content";
-import { LIVE_PREVIEW } from "@/lib/introPreview";
 import "./globals.css";
 import "./intro.css";
 import "./phone.css";
@@ -40,7 +39,7 @@ export const viewport: Viewport = {
   colorScheme: "only light",
 };
 
-const boot = `try{if(matchMedia('(prefers-reduced-motion: reduce)').matches||location.hash||(!${LIVE_PREVIEW}&&localStorage.getItem('hunor:intro-seen')))document.documentElement.classList.add('skip-intro')}catch(e){}`;
+const boot = `try{if(localStorage.getItem('hunor:intro-seen')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('skip-intro')}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

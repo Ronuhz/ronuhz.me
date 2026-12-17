@@ -1,32 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONFIG } from "@/content";
 import { AppIcon } from "./AppIcon";
-import { Maze } from "./Maze";
-import type { App } from "@/content";
-import { buildMaze, Device, IPad } from "./Phone";
+import { Device } from "./Phone";
 import { sfx } from "@/lib/sfx";
-
-function MazePreview({ app }: { app: App }) {
-  const [seed, setSeed] = useState(0);
-  const maze = useMemo(() => seed ? buildMaze(17, 12, seed * 179) : null, [seed]);
-  return (
-    <>
-      {maze ? (
-        <IPad width={456}>
-          <Maze key={seed} m={maze} done={1.2} draw={0.65} />
-        </IPad>
-      ) : <Device app={app} width={240} />}
-      <div className="maze-controls">
-        <button type="button" onClick={() => { sfx.haptic(); setSeed(seed + 1); }}>
-          {maze ? "new maze" : "solve a maze"}
-        </button>
-        {maze && <button type="button" onClick={() => setSeed(0)}>app preview</button>}
-        <span className="sr" role="status">{maze && `Shortest route found in ${maze.pathLen - 1} moves after visiting ${maze.visited.length} cells.`}</span>
-      </div>
-    </>
-  );
-}
 
 export function Work() {
   const apps = CONFIG.apps;
@@ -40,7 +17,7 @@ export function Work() {
   // a phone that follows the cursor with a little spring + tilt; the loop only runs while hovering
   const loopOn = useRef<(() => void) | null>(null);
   useEffect(() => {
-    fine.current = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches;
+    fine.current = matchMedia("(hover: hover) and (pointer: fine)").matches;
     if (!fine.current) return;
     let x = 0, y = 0, vx = 0, raf = 0, on = false, idle = 0;
     const loop = () => {
@@ -49,13 +26,7 @@ export function Work() {
       vx = nx - x;
       x = nx;
       y += (t.y - y) * 0.16;
-      if (floater.current) {
-        const preview = floater.current.querySelector<HTMLElement>(".fl-s.on");
-        const w = preview?.offsetWidth ?? 0, h = preview?.offsetHeight ?? 0;
-        const left = x + w + 48 < innerWidth ? x + 36 : x - w - 36;
-        const top = Math.max(12, Math.min(y - h / 2, innerHeight - h - 12));
-        floater.current.style.transform = `translate3d(${left}px, ${top}px, 0) rotate(${Math.max(-10, Math.min(10, vx * 0.6))}deg)`;
-      }
+      if (floater.current) floater.current.style.transform = `translate3d(${x + 36}px, ${y - 180}px, 0) rotate(${Math.max(-14, Math.min(14, vx * 0.6))}deg)`;
       idle = hovering.current ? 0 : idle + 1;
       if (idle > 30) {
         on = false;
@@ -98,16 +69,12 @@ export function Work() {
                   className="row"
                   aria-expanded={isOpen}
                   onPointerEnter={() => {
-                    if (!fine.current || isOpen) return;
-                    if (hover !== a.id) sfx.tick(0.035);
+                    if (fine.current && hover !== a.id) sfx.tick(0.035);
                     hovering.current = true;
                     loopOn.current?.();
                     setHover(a.id);
                   }}
-                  onPointerLeave={() => { hovering.current = false; setHover(null); }}
                   onClick={() => {
-                    hovering.current = false;
-                    setHover(null);
                     sfx.haptic();
                     setOpen(isOpen ? null : a.id);
                   }}
@@ -129,7 +96,7 @@ export function Work() {
               <div className="detail" inert={!isOpen}>
                 <div className="detail-in">
                   <div className="d-phone">
-                    {a.id === "notlost" && isOpen ? <MazePreview app={a} /> : <Device app={a} width={240} />}
+                    <Device app={a} width={240} />
                   </div>
                   <div className="d-text">
                     <p className="d-role">{a.role}</p>

@@ -8,12 +8,6 @@ bun run dev      # http://localhost:3000 (port 3311 is used while developing)
 bun run build
 ```
 
-## Live intro testing
-
-`src/lib/introPreview.ts` currently sets `LIVE_PREVIEW` to true. Open the root URL without a hash to test the live sequence on every visit, including Safari. Reduced motion skips the gate. Use the replay arrow to open it manually. Video query parameters and the saved visit flag are ignored during preview.
-
-Keep this enabled until all three video variants have been regenerated against the updated cue map. The last timestamp in the map marks the cut to the homepage. The playback defaults below apply once preview is off.
-
 ## Where things live
 
 | file | what |

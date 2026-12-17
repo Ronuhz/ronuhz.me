@@ -142,12 +142,17 @@ html.lock .film-vig { opacity: 1; }
 @keyframes spin { to { rotate: 360deg; } }
 @keyframes pulse { 50% { opacity: 0.35; scale: 0.7; } }
 
-.mail { display: flex; align-items: center; gap: 8px; width: min(100%, 470px); justify-self: end; padding-right: 10px; background: #f6f4f0; border-radius: 16px; }
-.mail a { flex: 1; text-decoration: none; padding: 10px 0 10px 16px; }
-.mail a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.mail small { display: block; }
-.mail strong { font-weight: 600; overflow-wrap: anywhere; }
-.mail button { flex: none; background: var(--ink); color: var(--pink); border: 0; border-radius: 99px; }
+.mail { display: flex; gap: 8px; width: min(100%, 470px); justify-self: end; }
+.mail button {
+  flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: #f6f4f0; border: 0; border-radius: 18px; padding: 10px 16px; min-height: 60px; text-align: left;
+  transition: transform 0.3s var(--spring), background 0.2s;
+}
+.mail button:hover { background: #fff; transform: translateY(-2px); }
+.mail button:active { transform: scale(0.97); }
+.mail small { display: block; font-size: 12.5px; color: #777; line-height: 1.1; }
+.mail strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.mail em { font-style: normal; font-weight: 800; font-size: 13px; flex: none; background: var(--ink); color: var(--pink); padding: 7px 12px; border-radius: 99px; }
 
 /* crossing marquee tapes */
 .tapes { position: relative; height: clamp(120px, 16vw, 200px); background: var(--pink); }

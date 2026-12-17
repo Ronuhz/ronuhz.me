@@ -2,7 +2,7 @@
    FM bells, sidechained pads, trap drums, an 808, cinematic braams, a synthesized
    "WOAH" choir stab, reverse swells and gesture foley (tap, rubber-band, swipe, haptics).
    The intro is cued off this clock, so every cut, flash and colour flip lands on the beat.
-   The final map entry marks the handoff to the site. */
+   Tapping ahead seeks the song. */
 import { audio } from "./sfx";
 
 export type Sec = "a" | "b" | "brk" | "up" | "drop" | "end";
@@ -467,7 +467,7 @@ function playFx(fx: Fx, t: number, len: number, sd: number, beat: number, q: Q) 
     case "tap":
       // a fingertip on every beat while the frame lasts (Tap in frames.tsx)
       for (let k = 0; k < 4; k++) {
-        const tt = k === 0 ? t : q(t + k * beat, 2);
+        const tt = q(t + k * beat, 2);
         if (tt > end - 0.03) break;
         noise(tt, 0.012, "highpass", 3500, 3500, 0.5);
         blip(tt, 1100, 0.18, "sine", 0.06);
@@ -521,9 +521,9 @@ function playFx(fx: Fx, t: number, len: number, sd: number, beat: number, q: Q) 
     case "thin": {
       // THE SAME: a tick per typed letter, a stab when the wall flips pink, a falling gliss + hit when it cuts to
       // one line. Same ticks as useTick(12) in Same: step k of the frame, snapped to the grid
-      for (let i = 0; i < 7; i++) blip(q(t + i * sd, 8), 900 + i * 140, 0.04, "square", 0.035);
-      impact(q(t + 7 * sd, 8), 0.35);
-      const tt = q(t + 12 * sd, 8);
+      for (let i = 0; i < 7; i++) blip(q(t + i * sd), 900 + i * 140, 0.04, "square", 0.035);
+      impact(q(t + 7 * sd), 0.35);
+      const tt = q(t + 12 * sd);
       for (let i = 0; i < 8; i++) blip(tt + i * 0.012, 2400 - i * 220, 0.05, "triangle", 0.05);
       impact(tt, 0.6);
       return;
@@ -531,17 +531,17 @@ function playFx(fx: Fx, t: number, len: number, sd: number, beat: number, q: Q) 
     case "type": {
       // TypeOn "2025.": a key per letter (5), a stab when the colours flip (tick 6)
       for (let i = 0; i < 5; i++) {
-        const tt = q(t + i * sd, 8);
+        const tt = q(t + i * sd);
         noise(tt, 0.015, "highpass", 4000, 4000, 0.35);
         blip(tt, 700 + i * 90, 0.05, "square", 0.03);
       }
-      const fl = q(t + 6 * sd, 8);
+      const fl = q(t + 6 * sd);
       impact(fl, 0.3);
       blip(fl, NOTE("F5"), 0.1, "square", 0.06);
       return;
     }
     case "maze": {
-      // Maze search: a tick per explored step on the 32nds while the cells light up, then the found path as a rising run
+      // A*: a tick per explored step on the 32nds while the cells light up, then the found path as a rising run
       const done = q(t + 8 * sd, 2);
       for (let tt = q(t, 8), i = 0; tt < done - 0.01 && i < 64; tt += beat / 8, i++) blip(tt, 520 + i * 35, 0.03, "triangle", 0.025);
       const run = Math.max(beat / 2, 4 * sd);
@@ -587,7 +587,7 @@ function playFx(fx: Fx, t: number, len: number, sd: number, beat: number, q: Q) 
     }
     case "burst": {
       // Collide: the two words hit (tick 8 of the frame, on the grid) and burst into stars
-      const tt = q(t + 8 * sd, 8);
+      const tt = q(t + 8 * sd);
       impact(tt, 0.4);
       for (let i = 0; i < 10; i++) blip(tt + i * 0.018, NOTE(PENTA[10 - i]), 0.08, "triangle", 0.035);
       return;
@@ -744,13 +744,9 @@ let refBuf: AudioBuffer | null | undefined, refMap: RefMap | null = null, refSrc
 export const refMode = () => {
   if (typeof window === "undefined") return false;
   const q = new URLSearchParams(location.search).get("ref");
-  try {
-    if (q === "0") localStorage.setItem("hunor:ref", "0");
-    else if (q !== null) localStorage.removeItem("hunor:ref");
-    return localStorage.getItem("hunor:ref") !== "0";
-  } catch {
-    return q !== "0";
-  }
+  if (q === "0") localStorage.setItem("hunor:ref", "0");
+  else if (q !== null) localStorage.removeItem("hunor:ref");
+  return localStorage.getItem("hunor:ref") !== "0";
 };
 const loadRef = async () => {
   if (refBuf !== undefined || !audio.ctx) return refBuf;
@@ -810,7 +806,7 @@ class Music {
   total = 0;
   timer: ReturnType<typeof setInterval> | undefined;
   running = false;
-  onCue?: (idx: number, delayMs: number, at: number, stepDur: number) => void;
+  onCue?: (idx: number, delayMs: number) => void;
   onEnd?: (delayMs: number) => void;
   onFlash?: Flash;
   onBeat?: (delayMs: number) => void;
@@ -909,9 +905,7 @@ class Music {
     if (refMode() && audio.ctx) {
       // ref mode: load the track + map first (first time only, ~100ms), then start in sync with it
       sink = muted();
-      const generation = this.generation;
       loadRef().then(() => {
-        if (generation !== this.generation) return;
         if (!refBuf || !refMap || !audio.ctx) {
           sink = null;
           return this.begin(cues);
@@ -968,9 +962,7 @@ class Music {
     this.next = this.now() + 0.02;
     this.pump();
   }
-  private generation = 0;
   stop() {
-    this.generation++;
     this.running = false;
     clearInterval(this.timer);
   }
@@ -1020,8 +1012,13 @@ class Music {
     const s0 = cues[a].start, l = step - s0;
     if (cue.start === step) {
       const at = t + lat;
+      if (this.warp) {
+        const d = this.warpDur(step);
+        setTimeout(() => (this.stepDur = d), Math.max(0, delay - 4));
+      }
       if (ci === 0) this.introAt = at;
-      this.onCue?.(ci, delay, at, this.warp ? this.warpDur(step) : STEP);
+      this.onCue?.(ci, delay);
+      setTimeout(() => (this.frameAt = at), Math.max(0, delay - 4));
     }
     if (sec === "drop" && l % 4 === 0 && !this.warp) this.onBeat?.(delay);
     const ok = !!(audio.ctx && audio.bus);

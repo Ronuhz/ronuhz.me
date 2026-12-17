@@ -1,5 +1,5 @@
 "use client";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONFIG } from "@/content";
 import { FitBox } from "./FitBox";
 import { Work } from "./Work";
@@ -13,11 +13,7 @@ function MailPill({ label }: { label: string }) {
   const island = useIsland();
   const [done, setDone] = useState(false);
   return (
-    <div className="mail" data-sq>
-      <a href={`mailto:${CONFIG.email}`}>
-        <small>{label} ↗</small>
-        <strong>{CONFIG.email}</strong>
-      </a>
+    <div className="mail">
       <button
         type="button"
         data-sq
@@ -32,13 +28,17 @@ function MailPill({ label }: { label: string }) {
           }
         }}
       >
-        {done ? "copied" : "copy"}
+        <span>
+          <small>{label}</small>
+          <strong>{CONFIG.email}</strong>
+        </span>
+        <em data-sq>{done ? "copied" : "copy"}</em>
       </button>
     </div>
   );
 }
 
-
+/* live local time in Cluj, ticking */
 
 /* the stack as a keyboard deck: press a key (or type its letter) and the readout answers */
 function Deck() {
@@ -63,7 +63,7 @@ function Deck() {
     const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting));
     if (deck.current) io.observe(deck.current);
     const kd = (e: KeyboardEvent) => {
-      if (document.documentElement.classList.contains("lock") || !seen.current || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (!seen.current || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if ((e.target as HTMLElement)?.closest("input, textarea")) return;
       const i = keys.findIndex((k) => k[3] === e.key.toLowerCase());
       if (i >= 0) press(i);
@@ -83,8 +83,8 @@ function Deck() {
 
   return (
     <div className="deck" ref={deck} data-reveal data-sq>
-      <div className="lcd" style={{ "--kc": lit?.[2] } as CSSProperties} data-sq aria-live="polite">
-        <span className="lcd-k">{space ? "native." : lit ? lit[0] : "press a key"}</span>
+      <div className="lcd" data-sq aria-live="polite">
+        <span className="lcd-k" >{space ? "native." : lit ? lit[0] : "press a key"}</span>
         <span className="lcd-v">{space ? "if the platform can do it, the platform does it" : lit ? lit[1] : "or type s · u · d · a · m · x"}</span>
       </div>
       <div className="toggles">
@@ -96,7 +96,7 @@ function Deck() {
       </div>
       <div className="keys">
         {keys.map(([l, , , k], i) => (
-          <button type="button" key={l} style={{ "--kc": keys[i][2] } as CSSProperties} aria-pressed={cur === i} className={"key" + (down === i ? " down" : "") + (cur === i ? " cur" : "")} onPointerDown={() => press(i)} onClick={(e) => e.detail === 0 && press(i)} aria-label={l}>
+          <button type="button" key={l} className={"key" + (down === i ? " down" : "") + (cur === i ? " cur" : "")} onPointerDown={() => press(i)} onClick={(e) => e.detail === 0 && press(i)} aria-label={l}>
             <span className="cap" data-sq><small>{k}</small><b>{l}</b></span>
           </button>
         ))}
@@ -175,7 +175,7 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
 
 
   return (
-    <div ref={main} inert={!ready} className={"site" + (ready ? " ready" : "")}>
+    <div ref={main} className={"site" + (ready ? " ready" : "")}>
       <nav className="nav" data-sq>
         <div className="nav-links" onClick={goTo}>
           {SECTIONS.map(([id, label]) => (
@@ -210,22 +210,10 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
         </div>
       </section>
 
-      <section className="band about" id="about"
-        onPointerMove={(e) => {
-          if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-          const eye = e.currentTarget.querySelector<HTMLElement>(".eye");
-          if (!eye) return;
-          const r = eye.getBoundingClientRect();
-          eye.dataset.look = e.clientX < r.left ? "left" : e.clientX > r.right ? "right" : "center";
-        }}
-        onPointerLeave={(e) => e.currentTarget.querySelector(".eye")?.removeAttribute("data-look")}
-      >
+      <section className="band about" id="about">
         <div className="wrap">
           <h2 className="sr">About</h2>
-          <div className="hello" data-reveal>
-            <p className="goth">hello</p>
-            <span className="eye" aria-hidden="true" />
-          </div>
+          <p className="goth" data-reveal>hello</p>
           <div className="cols">
             <div>
               {CONFIG.about.map((p, k) => <p key={k} className={k ? "" : "big"} data-reveal>{p}</p>)}
@@ -247,7 +235,7 @@ export function Site({ ready, onReplay }: { ready: boolean; onReplay: () => void
           <div className="stack-l">
             <h2 data-reveal>Stack</h2>
             <p className="stack-p" data-reveal>
-              These are the tools I reach for. Press a key to see what I use it for.
+              The settings I ship with. Native first, always. If it can be done with the platform, it is done with the platform.
             </p>
           </div>
           <Deck />
