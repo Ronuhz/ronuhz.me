@@ -30,15 +30,19 @@
 .rel { position: relative; }
 .gate { display: grid; place-items: center; position: absolute; inset: 56px 0 max(155px, 22svh); }
 .gate-in { display: grid; justify-items: center; gap: clamp(14px, 3svh, 32px); color: var(--pink); }
-.eye { width: min(42vw, 22svh); aspect-ratio: 1.65; background: center / cover url("/visuals/eye/1.webp"); rotate: -8deg;
-  /* Uneven scissor cuts along the lashes and lower lid. */
-  clip-path: polygon(
-    0 52%, 6% 40%, 5% 37%, 15% 28%, 14% 25%, 25% 15%, 31% 15%,
-    38% 7%, 46% 6%, 52% 2%, 67% 8%, 69% 6%, 80% 16%, 86% 28%,
-    90% 29%, 99% 54%, 96% 56%, 97% 62%, 87% 68%, 82% 78%,
-    76% 79%, 65% 91%, 57% 90%, 50% 96%, 36% 93%, 32% 95%,
-    21% 85%, 17% 86%, 9% 74%, 8% 67%, 3% 65%
-  );
+.gate .eye {
+  width: min(45vw, 24svh);
+  aspect-ratio: 520 / 315;
+  rotate: -6deg;
+  filter: drop-shadow(0 1.5px 0 var(--pink));
+}
+.gate .eye::before {
+  content: "";
+  display: block;
+  height: 100%;
+  /* Match the mask's viewBox to the original 566 × 850 drawing. */
+  background: url("/visuals/eye/1.webp") 54.35% 49.53% / 108.85% auto no-repeat;
+  mask: url("/visuals/eye/gate-mask.svg") center / 100% 100% no-repeat;
 }
 .gate-title { font: 400 min(25vw, 19svh)/1 var(--anton); text-transform: uppercase; letter-spacing: -0.035em; }
 .pill { display: flex; align-items: center; gap: 10px; background: var(--pink); color: var(--ink); border-radius: 99px; padding: 14px 26px; font-weight: 700; font-size: 16px; }
