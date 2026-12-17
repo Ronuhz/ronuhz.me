@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { CONFIG } from "@/content";
 
+export const dynamic = "force-static"; // required by output: "export"
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: CONFIG.fullName,

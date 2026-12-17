@@ -1,13 +1,14 @@
-/* Renders the intro's PICTURE for Safari (see src/lib/introVideo.ts): public/intro/<name>.mp4, HEVC, no sound.
+/* Renders the intro's PICTURE (see src/lib/introVideo.ts), no sound, in two encodings of the same frames:
+   public/intro/<name>.mp4 (HEVC 10-bit, for Safari) and <name>.h264.mp4 (H.264, for Chrome and the rest).
    Unlike render-intro.ts this doesn't record the screen in real time. It puts the page on a virtual clock
    (timers, rAF, performance.now, the audio clock, every CSS animation), steps it 1/60 s at a time in
    headless Chrome and screenshots each step, so no frame is ever dropped or late.
-   Frame k shows the intro k/60 s after the first cut; Safari plays it locked to the music clock.
+   Frame k shows the intro k/60 s after the first cut; the browser plays it locked to the music clock.
    Left out on purpose, because they run live on top of the video: the flashes (HDR), the film grain, the buttons.
      bun run build && bun run start -p 3312
      bun scripts/render-video.ts [desktop|portrait|tablet]     (no name = all three)
    Re-run it whenever the intro's frames, copy, plates or ref-map.json change.
-     CRF=29 …  quality (lower = better, bigger)  SHOT=dir …  also keep every 30th frame as a png, to look at */
+     CRF=29 …  HEVC quality (lower = better, bigger)   CRF264=26 …  the same for H.264  SHOT=dir …  also keep every 30th frame as a png, to look at */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,6 +17,7 @@ const BASE = process.env.URL ?? "http://localhost:3312/";
 const OUT = join(import.meta.dir, "../public/intro");
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const CRF = process.env.CRF ?? "29";
+const CRF264 = process.env.CRF264 ?? "26";
 const FPS = 60;
 // css viewport → video size. Keep the aspect ratios in step with VARIANTS in src/lib/introVideo.ts
 const SIZES = {
@@ -80,6 +82,7 @@ async function render(name: Name) {
   const ch = Bun.spawn([CHROME, "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, "--no-first-run", "--mute-audio",
     "--autoplay-policy=no-user-gesture-required", "--force-color-profile=srgb", "--hide-scrollbars", "about:blank"], { stdout: "ignore", stderr: "ignore" });
   const tmp = join(prof, "out.mp4"), dest = join(OUT, `${name}.mp4`);
+  const tmp264 = join(prof, "out.h264.mp4"), dest264 = join(OUT, `${name}.h264.mp4`);
   let ws: WebSocket | undefined;
   try {
     let url = "";
@@ -124,7 +127,12 @@ async function render(name: Name) {
       "-x265-params", "log-level=error:keyint=120:bframes=4:colorprim=bt709:transfer=iec61966-2-1:colormatrix=bt709:range=limited",
       // tagged as sRGB, so Safari shows the same colours as the page itself
       "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-colorspace", "bt709", "-color_range", "tv",
-      "-an", "-movflags", "+faststart", tmp], { stdin: "pipe", stderr: "inherit" });
+      "-an", "-movflags", "+faststart", tmp,
+      // the same frames again as 8-bit H.264 (High, level 5.1), for browsers without an HEVC decoder
+      "-vf", `scale=${z.W}:${z.H}:in_range=full:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd,format=yuv420p`,
+      "-c:v", "libx264", "-preset", "slow", "-crf", CRF264, "-profile:v", "high", "-level:v", "5.1", "-x264-params", "keyint=120",
+      "-color_primaries", "bt709", "-color_trc", "iec61966-2-1", "-colorspace", "bt709", "-color_range", "tv",
+      "-an", "-movflags", "+faststart", tmp264], { stdin: "pipe", stderr: "inherit" });
     let k = 0;
     for (; k < 90 * FPS; k++) {
       // sampled mid-frame, so a cut is never more than half a frame off
@@ -138,7 +146,9 @@ async function render(name: Name) {
     await ff.stdin.end();
     if (await ff.exited) throw new Error("ffmpeg failed");
     await Bun.write(dest, Bun.file(tmp));
-    console.log(name, `${k} frames, ${(Bun.file(dest).size / 1e6).toFixed(1)} MB →`, dest);
+    await Bun.write(dest264, Bun.file(tmp264));
+    const mb = (f: string) => (Bun.file(f).size / 1e6).toFixed(1);
+    console.log(name, `${k} frames, ${mb(dest)} MB + ${mb(dest264)} MB →`, dest, dest264);
   } finally {
     ws?.close();
     ch.kill();
