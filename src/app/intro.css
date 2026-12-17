@@ -28,31 +28,18 @@
 .sm.huge { font: 400 clamp(90px, 18vw, 260px)/1 var(--anton); transform: scaleY(1.2); }
 .mono { font: 500 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #9a8f95; letter-spacing: 0.02em; margin: 0; text-align: center; }
 .rel { position: relative; }
-.gate { display: grid; place-items: center; position: absolute; inset: 56px 0 max(155px, 22svh); }
+/* Equal tracks center the title and button. Only a tall warning can expand the lower track. */
+#stage:has(> .gate) { grid-template-rows: 1fr auto 1fr; }
+.gate { grid-row: 2; }
 .gate-in { display: grid; justify-items: center; gap: clamp(14px, 3svh, 32px); color: var(--pink); }
-.gate .eye {
-  width: min(45vw, 24svh);
-  aspect-ratio: 520 / 315;
-  rotate: -6deg;
-  filter: drop-shadow(0 1.5px 0 var(--pink));
-}
-.gate .eye::before {
-  content: "";
-  display: block;
-  height: 100%;
-  /* Match the mask's viewBox to the original 566 × 850 drawing. */
-  background: url("/visuals/eye/1.webp") 54.35% 49.53% / 108.85% auto no-repeat;
-  mask: url("/visuals/eye/gate-mask.svg") center / 100% 100% no-repeat;
-}
 .gate-title { font: 400 min(25vw, 19svh)/1 var(--anton); text-transform: uppercase; letter-spacing: -0.035em; }
 .pill { display: flex; align-items: center; gap: 10px; background: var(--pink); color: var(--ink); border-radius: 99px; padding: 14px 26px; font-weight: 700; font-size: 16px; }
 .gate-in:hover .pill { background: var(--paper); }
 @media (prefers-reduced-motion: no-preference) {
-  .gate-in .eye, .pill { transition: transform 280ms var(--spring); }
-  .gate-in:hover .eye { transform: rotate(8deg) scale(1.09); }
+  .pill { transition: transform 280ms var(--spring); }
   .gate-in:active .pill { transform: scale(.91); }
 }
-.tap { position: absolute; bottom: max(7vh, 40px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 14px; white-space: nowrap; }
+.tap { grid-row: 3; align-self: end; padding: 14px 0 max(7vh, 40px); }
 .warn {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
   width: min(560px, calc(100vw - 32px)); padding: 14px 14px 14px 16px; white-space: normal; text-align: left;
@@ -70,19 +57,15 @@
 @media (max-width: 520px) {
   .warn { grid-template-columns: auto minmax(0, 1fr); }
   .warn-skip { grid-column: 1 / -1; justify-self: stretch; padding: 12px; }
-  .gate { bottom: max(215px, 30svh); }
-  .tap { bottom: max(20px, env(safe-area-inset-bottom)); }
+  .tap { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 610px) {
-  .gate { top: 44px; bottom: 184px; }
   .gate-in { gap: 12px; }
   .gate-title { font-size: min(21vw, 15svh); }
-  .gate .eye { display: none; }
-  .tap { bottom: 10px; }
+  .tap { padding-bottom: 10px; }
 }
 @media (max-height: 450px) {
   .gate-in { display: flex; }
-  .gate { bottom: 130px; }
   .warn { padding: 8px; gap: 6px; }
   .warn p { font-size: 12px; }
 }
