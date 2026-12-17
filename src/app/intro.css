@@ -1,7 +1,7 @@
 /* ---------- intro stage ---------- */
 #intro {
   position: fixed; inset: 0; z-index: 50; background: var(--void); color: #fff;
-  user-select: none; -webkit-user-select: none; cursor: pointer; transition: opacity 0.5s; outline: none;
+  user-select: none; -webkit-user-select: none; cursor: pointer; transition: opacity 0.28s; outline: none;
 }
 #intro.gone { opacity: 0; pointer-events: none; }
 #stage { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; animation: weave 0.42s steps(1) infinite; }
@@ -10,7 +10,7 @@
 #stage.paper { background: var(--paper); color: #111; }
 #stage.orange { background: var(--org); }
 #stage.pinkbg { background: var(--pink); color: var(--ink); }
-#stage.flash { animation: fx 0.07s steps(1) 1, weave 0.42s steps(1) infinite; }
+#stage.flash { animation: fx 0.045s steps(1) 1, weave 0.42s steps(1) infinite; }
 @keyframes fx { 0% { filter: invert(1) hue-rotate(160deg) brightness(1.4); } }
 #intro.launching, #intro.launching #stage { background: transparent; }
 #stage > .box, #stage > .pbox { animation: punch 0.45s var(--out) both; }
@@ -19,7 +19,9 @@
 /* Safari: the intro's picture as a video, under the live flashes and grain (lib/introVideo.ts) */
 .film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
 #intro.launching .film-video { visibility: hidden; }
-.vid-wait { position: absolute; left: 0; right: 0; top: 24vh; z-index: 2; }
+.vid-wait { position: absolute; left: 0; right: 0; top: 8svh; z-index: 2; font-size: 14px; animation: show-loading 0.1s 0.45s both; }
+
+@keyframes show-loading { from { opacity: 0; } }
 
 .strobe { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; }
 .strobe.hdr { opacity: 1; width: 100%; height: 100%; } /* WebGPU canvas; transparent until it flashes */
@@ -28,10 +30,19 @@
 .sm.huge { font: 400 clamp(90px, 18vw, 260px)/1 var(--anton); transform: scaleY(1.2); }
 .mono { font: 500 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: #9a8f95; letter-spacing: 0.02em; margin: 0; text-align: center; }
 .rel { position: relative; }
-.gate { display: grid; place-items: center; position: absolute; inset: 0; }
-.gate .sm { color: #fff; animation: breathe 2.6s ease-in-out infinite; }
-.gate-in { display: grid; justify-items: center; gap: 22px; }
-@keyframes breathe { 50% { opacity: 0.55; } }
+.gate { display: grid; place-items: center; position: absolute; inset: 56px 0 max(155px, 22svh); }
+.gate-in { display: grid; justify-items: center; gap: clamp(14px, 3svh, 32px); background: none; border: 0; color: var(--pink); }
+.eye { width: min(42vw, 22svh); aspect-ratio: 1.65; border-radius: 50%; background: center / cover url("/visuals/eye/1.webp"); rotate: -8deg; }
+.gate-title { font: 400 min(25vw, 19svh)/1 var(--anton); text-transform: uppercase; letter-spacing: -0.035em; }
+.pill { display: flex; align-items: center; gap: 10px; background: var(--pink); color: var(--ink); border-radius: 99px; padding: 14px 26px; font-weight: 700; font-size: 16px; }
+.pill span { font-size: 12px; }
+.gate-in:is(:hover, :focus-visible) .pill { background: var(--paper); }
+#intro :focus-visible { outline: 3px solid white; outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gate-in .eye, .pill { transition: transform 280ms var(--spring); }
+  .gate-in:is(:hover, :focus-visible) .eye { transform: rotate(8deg) scale(1.09); }
+  .gate-in:active .pill { transform: scale(.91); }
+}
 .tap { position: absolute; bottom: max(7vh, 40px); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 14px; white-space: nowrap; }
 .warn {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
@@ -46,18 +57,34 @@
   padding: 11px 14px; border-radius: 99px; white-space: nowrap; cursor: pointer;
 }
 .warn-skip:hover { background: #222; }
-.warn-skip:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+#intro .warn-skip:focus-visible { outline-offset: -5px; }
 @media (max-width: 520px) {
   .warn { grid-template-columns: auto minmax(0, 1fr); }
   .warn-skip { grid-column: 1 / -1; justify-self: stretch; padding: 12px; }
 }
-.pill { background: #2a2829; color: #f2f2f2; border-radius: 99px; padding: 12px 22px; font-weight: 600; font-size: 15px; animation: nudge 2.6s var(--spring) infinite; }
-@keyframes nudge { 0%, 70%, 100% { scale: 1; } 80% { scale: 1.08; } }
+@media (max-width: 520px) {
+  .gate { bottom: max(215px, 30svh); }
+  .tap { bottom: max(20px, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 610px) {
+  .gate { top: 44px; bottom: 184px; }
+  .gate-in { gap: 12px; }
+  .gate-title { font-size: min(21vw, 15svh); }
+  .gate .eye { display: none; }
+  .tap { bottom: 10px; }
+}
+@media (max-height: 450px) {
+  .gate-in { display: flex; }
+  .gate { bottom: 130px; }
+  .warn { padding: 8px; gap: 6px; }
+  .warn p { font-size: 12px; }
+}
+#intro.idle .chrome:not(:focus-within) button { pointer-events: none; }
 
 .chrome { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 3; display: grid; gap: 10px; pointer-events: none; }
 .chrome > * { pointer-events: auto; }
 .cbtn { justify-self: end; display: flex; gap: 8px; }
-.cbtn button { background: rgba(30, 28, 29, 0.6); color: #ddd; border: 0; border-radius: 99px; padding: 9px 14px; font-size: 13px; min-height: 36px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.cbtn button { background: rgba(30, 28, 29, 0.6); color: #ddd; border: 0; border-radius: 99px; padding: 9px 14px; font-size: 13px; min-height: 44px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .cbtn button:hover { background: rgba(60, 56, 58, 0.85); color: #fff; }
 #intro.launching .chrome { opacity: 0; transition: opacity 0.2s; }
 
@@ -275,7 +302,7 @@
   .dock .appicon { width: 50px !important; height: 50px !important; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #stage, .jiggle, .pill, .gate .sm, .alive, .tap-press, .touch, .plate, .plate::before, .plate-ghost { animation: none !important; }
+  #stage, .jiggle, .pill, .alive, .tap-press, .touch, .plate, .plate::before, .plate-ghost { animation: none !important; }
 }
 
 /* THE SAME: typed into a wall, flipped pink, cut to one line */

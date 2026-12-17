@@ -5,6 +5,7 @@
    grain and the buttons. Intro.tsx keeps the video locked to the music clock with syncVideo().
    If the video can't be used (failed download, odd window shape) the intro simply plays live.
      ?video=1 forces it in any browser that plays HEVC, ?video=0 turns it off */
+import { LIVE_PREVIEW } from "./introPreview";
 import { music } from "./music";
 
 /* aspect ratio of each file in public/intro; keep in step with SIZES in scripts/render-video.ts */
@@ -25,7 +26,7 @@ const wanted = () => {
 
 /** the video for this window, or null to play live */
 export function pickVideo(): string | null {
-  if (!wanted()) return null;
+  if (LIVE_PREVIEW || !wanted()) return null;
   const ar = innerWidth / innerHeight, off = (v: { ar: number }) => Math.max(ar / v.ar, v.ar / ar);
   const best = VARIANTS.reduce((a, b) => (off(b) < off(a) ? b : a));
   return off(best) <= MAX_STRETCH ? best.src : null;

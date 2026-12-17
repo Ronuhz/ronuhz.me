@@ -44,7 +44,7 @@ export const CONFIG = {
   city: "cluj-napoca, ro",
   award: "ssc 2025 winner",
   tagline:
-    "Independent iOS engineer & CS student. I design and build native, tactile apps with Swift, SwiftUI and modern machine learning APIs.",
+    "I’m Hunor Zoltáni, a CS student in Cluj-Napoca. I design and build native apps that feel good under your fingertips.",
   email: "ronuhz66@gmail.com",
   status: "open to ios roles",
   cv: "https://ronuhz-me.pages.dev/Hunor_Zoltani_CV.pdf",
@@ -137,12 +137,12 @@ export const CONFIG = {
 
   // the keyboard on the stack section: [label, what it's for, accent, keyboard key]
   keys: [
-    ["Swift", "native first, always", "#ff4a1c", "s"],
-    ["SwiftUI", "springs, daily", "#5f8cff", "u"],
-    ["SwiftData", "state, persisted", "#3dbb5a", "d"],
-    ["AVKit", "sound you can feel", "#b07cff", "a"],
-    ["Core ML", "on-device + cloud", "#ff5cb8", "m"],
-    ["x86 ASM", "for fun, really", "#f3e3ec", "x"],
+    ["Swift", "the language behind my iPhone and iPad apps", "#ff4a1c", "s"],
+    ["SwiftUI", "gestures and springs that respond to your touch", "#5f8cff", "u"],
+    ["SwiftData", "saving app data between launches", "#3dbb5a", "d"],
+    ["AVKit", "media playback and controls", "#b07cff", "a"],
+    ["Core ML", "running machine learning models on device", "#ff5cb8", "m"],
+    ["x86 ASM", "compressing files one bit at a time", "#f3e3ec", "x"],
   ] as [string, string, string, string][],
 
 };

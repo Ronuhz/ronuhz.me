@@ -1,6 +1,7 @@
 "use client";
 import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FitBox } from "./FitBox";
+import { Maze } from "./Maze";
 import { buildMaze } from "./Phone";
 import { makeRnd, sfx } from "@/lib/sfx";
 import type { Fx, Sec } from "@/lib/music";
@@ -117,7 +118,7 @@ function Counter() {
    screen is a wall of it; the wall flips pink, then everything but one line cuts away */
 const SAME = ["T", "TH", "THE", "THE S", "THE SA", "THE SAM", "THE SAME"];
 function Same() {
-  const n = useTick(12);
+  const n = useTick(12, 1, 0, 8);
   const word = SAME[Math.min(n, SAME.length - 1)];
   const rows = Math.min(n + 1, 7);
   const stage = n >= 12 ? " thin" : n >= 7 ? " flip" : "";
@@ -284,7 +285,7 @@ function Pixel() {
   );
 }
 
-/* the maze + its A* are worked out while the gate is up, not on the cut */
+/* the maze + its search are worked out while the gate is up, not on the cut */
 let mazeMemo: { wide: boolean; m: ReturnType<typeof buildMaze> } | null = null;
 function getMaze() {
   const wide = innerWidth > innerHeight;
@@ -297,23 +298,13 @@ function MazeFrame() {
   const [tm] = useState(() => {
     const t0 = music.frameStart(), sd = music.stepDur;
     const done = sec(music.snap(t0 + 8 * sd, 2));
-    return { per: (done * 1000) / Math.max(1, m.visited.length), done, draw: Math.max(music.gridBeat / 2, 4 * sd) };
+    return { done, draw: Math.max(music.gridBeat / 2, 4 * sd) };
   });
-  const per = tm.per;
   return (
     <div className="bigmaze">
       <G className="mz-cap">(not) lost</G>
-      <svg viewBox={`-0.3 -0.3 ${m.cols + 0.6} ${m.rows + 0.6}`}>
-        {m.visited.map((c, i) => (
-          <rect key={c} x={(c % m.cols) + 0.1} y={((c / m.cols) | 0) + 0.1} width=".8" height=".8" rx=".2" className="bm-v" style={{ animationDelay: `${i * per}ms` }} />
-        ))}
-        <path d={m.walls} className="bm-w" />
-        <rect x="0" y="0" width={m.cols} height={m.rows} className="bm-f" />
-        <path d={m.path} className="bm-p" pathLength="1" style={{ animationDelay: `${tm.done}s`, animationDuration: `${tm.draw}s` }} />
-        <circle cx=".5" cy=".5" r=".3" className="bm-s" />
-        <circle cx={m.cols - 0.5} cy={m.rows - 0.5} r=".3" className="bm-e" />
-      </svg>
-      <p className="mono">a* · {m.visited.length} cells visited · every step makes a sound</p>
+      <Maze m={m} {...tm} />
+      <p className="mono">breadth-first search · {m.visited.length} cells visited</p>
     </div>
   );
 }
@@ -329,7 +320,7 @@ const Winner = () => (
 
 /* a big word types itself out; every new letter refits it to the screen, then the colours flip */
 function TypeOn({ word, flipAt }: { word: string; flipAt?: number }) {
-  const n = useTick(word.length + 2);
+  const n = useTick(word.length + 2, 1, 0, 8);
   const shown = word.slice(0, Math.min(n + 1, word.length));
   return (
     <div className={"typeon" + (flipAt != null && n >= flipAt ? " flip" : "")}>
@@ -340,7 +331,7 @@ function TypeOn({ word, flipAt }: { word: string; flipAt?: number }) {
 
 /* two words start at the edges, drift in, collide, and burst into one */
 function Collide({ a, b, big }: { a: string; b: string; big: string }) {
-  const n = useTick(8);
+  const n = useTick(8, 1, 0, 8);
   const hit = n >= 8;
   return (
     <div className={"collide" + (hit ? " hit" : "")}>
@@ -469,7 +460,8 @@ function PlateImg({ srcs, ghosts, k = 0, pos, className = "", style }: { srcs: s
 
 function SeqImg({ v, pos }: { v: Vis; pos: string }) {
   const { n: count, order, loop } = SEQ[v]!;
-  const n = useTick(order.length + 64, 0.5, 0, 0); // the boil isn't musical: half steps, unsnapped
+  // Keep the drawn frames at 16 fps even when a short cue is stretched over many beats.
+  const n = useTick(order.length + 64, 1 / (16 * music.stepDur), 0, 0);
   const k = n < order.length ? order[n] : loop[(n - order.length) % loop.length];
   const ks = Array.from({ length: count }, (_, i) => i + 1);
   return <PlateImg className="drawn" srcs={ks.map((i) => seqUrl(v, i))} ghosts={ks.map((i) => seqGhost(v, i))} k={k - 1} pos={pos} />;
@@ -541,7 +533,11 @@ export const buildFrames = (): Frame[] => {
       node: (
         <>
           <div className="gate">
-            <div className="gate-in"><p className="sm">hey. ready?</p><span className="pill" data-sq>tap to continue</span></div>
+            <button type="button" className="gate-in" aria-describedby="flash-warning">
+              <span className="eye" aria-hidden="true" />
+              <span className="gate-title">Ready?</span>
+              <span className="pill"><span aria-hidden="true">▶</span> play intro</span>
+            </button>
           </div>
           <div className="tap">
             <div className="warn" role="note" aria-label="Photosensitivity warning" data-sq>
@@ -552,7 +548,7 @@ export const buildFrames = (): Frame[] => {
               </svg>
               <div>
                 <b>Photosensitivity warning</b>
-                <p>This intro has rapid flashing lights and strobing colours. If you&apos;re sensitive to flashing, skip it.</p>
+                <p id="flash-warning">This intro contains rapid flashes and strobing colours. Skip it if you’re sensitive to flashing.</p>
               </div>
               <button type="button" className="warn-skip" data-skip data-sq>skip to site</button>
             </div>

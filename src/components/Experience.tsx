@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useLayoutEffect, useState } from "react";
+import { LIVE_PREVIEW } from "@/lib/introPreview";
 import { Intro } from "./Intro";
 import { Site } from "./Site";
 import { Film } from "./Film";
@@ -30,12 +31,13 @@ export default function Experience() {
     setIntro(false);
     setReady(true);
     try {
-      localStorage.setItem(KEY, "1");
+      if (!LIVE_PREVIEW) localStorage.setItem(KEY, "1");
     } catch {}
   }, []);
 
   const replay = useCallback(() => {
-    scrollTo(0, 0);
+    history.replaceState(null, "", location.pathname + location.search);
+    scrollTo({ top: 0, behavior: "instant" });
     setReady(false);
     setRun((r) => r + 1);
     setIntro(true);
