@@ -39,6 +39,12 @@ export const CONFIG = {
   },
   name: "HUNOR",
   fullName: "Hunor Zoltáni",
+  introMusic: {
+    title: "We Do What We Want",
+    artist: "Alan Fitzpatrick",
+    url: "https://wearethebraveofficial.bandcamp.com/track/we-do-what-we-want-original-mix",
+    note: "edited for the intro with added sound effects",
+  },
   role: "ios engineer",
   initial: "H",
   city: "cluj-napoca, ro",

@@ -87,6 +87,9 @@ h2[data-reveal] { transform: scaleY(1) translateY(16px); transition: transform 0
 .contact-side { gap: 16px; }
 .links { gap: 8px; }
 .foot button { min-height: 44px; }
+.foot-music a { color: #ff7ccb; text-underline-offset: 3px; }
+.foot-music a:focus-visible { outline-color: #ff7ccb; }
+.foot-music-note { display: block; font-size: 12px; }
 
 @media (max-width: 860px) {
   .nav-links a { padding: 0 14px; }
